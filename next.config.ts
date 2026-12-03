@@ -44,7 +44,10 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ['image/avif', 'image/webp'],
-    remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
+    remotePatterns: [
+      { protocol: 'https', hostname: 'res.cloudinary.com' },
+      { protocol: 'https', hostname: 'media-service.tuvshee894.workers.dev' },
+    ],
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
