@@ -398,7 +398,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
               <ArrowLeft className="size-4" aria-hidden /> Буцах
             </button>
           ) : null}
-          <h2 ref={headingRef} tabIndex={-1} className="display text-4xl text-cocoa-900 outline-none sm:text-[2.6rem]">
+          <h2 ref={headingRef} tabIndex={-1} className="display text-balance text-4xl text-cocoa-900 outline-none sm:text-[2.6rem]">
             {step === 'services' && 'Үйлчилгээгээ сонгоно уу'}
             {step === 'staff' && 'Мастер сонгох'}
             {step === 'date' && 'Өдөр сонгох'}
