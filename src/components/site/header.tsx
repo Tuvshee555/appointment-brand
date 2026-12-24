@@ -14,8 +14,8 @@ export function Header({ phone, announcement: saved }: { phone: string; announce
   return (
     <>
       {announcement ? (
-        <div className="bg-sand text-center text-[0.8rem] text-ink-2">
-          <p className="container-page py-1.5">{announcement}</p>
+        <div className="bg-sand text-center text-[0.75rem] text-ink-2 sm:text-[0.8rem]">
+          <p className="container-page py-1.5 text-balance">{announcement}</p>
         </div>
       ) : null}
       <header className="sticky top-0 z-40 border-b border-line/80 bg-ivory/95 backdrop-blur supports-[backdrop-filter]:bg-ivory/85">
