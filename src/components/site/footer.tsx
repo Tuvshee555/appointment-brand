@@ -91,7 +91,7 @@ export function Footer({ salon }: { salon: PublicSalon }) {
       </div>
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col gap-3 py-6 text-xs text-cocoa-300 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {salon.name} · Ursgal Digital-ын демо салон. Нэр, хөрөг (AI), гэрэл зураг, захиалга — жишээ.</p>
+          <p>© {salon.name} · Ursgal Digital-ын хийсэн жишээ сайт. Нэр, хөрөг (AI), гэрэл зураг, захиалга — жишээ.</p>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href="/credits" className="hover:text-ivory">
               Зургийн эх сурвалж
@@ -99,8 +99,8 @@ export function Footer({ salon }: { salon: PublicSalon }) {
             <Link href="/admin" className="hover:text-ivory">
               Админ самбар үзэх
             </Link>
-            <a href={PORTFOLIO.portfolioUrl} className="hover:text-ivory">
-              {PORTFOLIO.agency} портфолио
+            <a href={PORTFOLIO.orderUrl} target="_blank" rel="noopener" className="font-medium text-ivory underline underline-offset-4">
+              Ийм сайт хийлгэх
             </a>
           </div>
         </div>

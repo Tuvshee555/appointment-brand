@@ -361,7 +361,7 @@ export function ChatWidget({ salonName }: { salonName: string }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed right-4 bottom-24 z-40 flex size-13 items-center justify-center gap-2 rounded-full bg-cocoa-900 text-sm text-ivory shadow-lift hover:bg-cocoa-800 sm:bottom-6 sm:h-14 sm:w-auto sm:pr-5 sm:pl-4"
+          className="fixed right-4 bottom-24 z-40 flex size-12 max-sm:[body:has([data-book-bar])_&]:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:[body:has([data-book-bar])_&]:shadow-none items-center justify-center gap-2 rounded-full bg-cocoa-900 text-sm text-ivory shadow-lift hover:bg-cocoa-800 sm:bottom-6 sm:h-14 sm:w-auto sm:pr-5 sm:pl-4"
           aria-label="Чат туслах нээх"
         >
           <MessageCircle className="size-5" aria-hidden />

@@ -20,7 +20,7 @@ const cormorant = Cormorant_Garamond({
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin()),
   title: {
-    default: `${BRAND.name} — ${BRAND.descriptorMn} | Улаанбаатар (демо)`,
+    default: `${BRAND.name} — ${BRAND.descriptorMn} | Улаанбаатар`,
     template: `%s | ${BRAND.name} ${BRAND.descriptor}`,
   },
   description:

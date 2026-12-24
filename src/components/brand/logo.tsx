@@ -38,11 +38,11 @@ export function Logo({
         {!compact && (
           <span
             className={cn(
-              'mt-1 text-[0.6rem] font-medium tracking-[0.28em] uppercase',
+              'mt-1 text-[0.6rem] font-medium tracking-[0.16em] whitespace-nowrap uppercase',
               tone === 'dark' ? 'text-cocoa-500' : 'text-blush-200',
             )}
           >
-            {BRAND.descriptor}
+            {BRAND.descriptorMn}
           </span>
         )}
       </span>

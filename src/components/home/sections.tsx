@@ -500,7 +500,7 @@ export function DemoAdminCta() {
       <div className="container-page grid gap-8 py-16 lg:grid-cols-[1.4fr_1fr] lg:items-center">
         <div>
           <p className="eyebrow flex items-center gap-2">
-            <Sparkles className="size-3.5" aria-hidden /> {PORTFOLIO.agency} · дотоод демо
+            <Sparkles className="size-3.5" aria-hidden /> {PORTFOLIO.agency} · жишээ сайт
           </p>
           <h2 id="demo-title" className="display mt-3 text-[2rem] text-cocoa-900 sm:text-[2.6rem]">
             Салоны эзэн бол — удирдлагын самбарыг үзээрэй
@@ -517,10 +517,12 @@ export function DemoAdminCta() {
             Админ самбар үзэх
           </ButtonLink>
           <a
-            href={PORTFOLIO.portfolioUrl}
+            href={PORTFOLIO.orderUrl}
+            target="_blank"
+            rel="noopener"
             className="inline-flex h-13 items-center justify-center gap-2 rounded-xs px-5 text-sm text-ink-2 hover:bg-sand"
           >
-            Портфолио <ArrowUpRight className="size-4" aria-hidden />
+            Ийм сайт хийлгэх <ArrowUpRight className="size-4" aria-hidden />
           </a>
         </div>
       </div>

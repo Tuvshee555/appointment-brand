@@ -5,12 +5,17 @@ import { formatPhone, phoneHref } from '@/lib/phone'
 import { MobileNav } from './mobile-nav'
 import { NAV_LINKS } from './nav-links'
 
-export function Header({ phone, announcement }: { phone: string; announcement: string | null }) {
+export function Header({ phone, announcement: saved }: { phone: string; announcement: string | null }) {
+  // The sample line above already says it: an older saved announcement drops its own «демо» part.
+  const announcement = saved
+    ?.split(' · ')
+    .filter((part) => !/демо/i.test(part))
+    .join(' · ')
   return (
     <>
       {announcement ? (
         <div className="bg-sand text-center text-[0.8rem] text-ink-2">
-          <p className="container-page py-2">{announcement}</p>
+          <p className="container-page py-1.5">{announcement}</p>
         </div>
       ) : null}
       <header className="sticky top-0 z-40 border-b border-line/80 bg-ivory/95 backdrop-blur supports-[backdrop-filter]:bg-ivory/85">

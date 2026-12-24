@@ -100,7 +100,7 @@ export function MobileNav({ phone }: { phone: string }) {
               Цаг захиалах
             </Link>
             <a href={phoneHref(phone)} className="tabular block text-center text-sm text-ink-2">
-              {formatPhone(phone)} (демо дугаар)
+              {formatPhone(phone)} (жишээ дугаар)
             </a>
           </div>
         </div>

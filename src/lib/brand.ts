@@ -43,9 +43,11 @@ export const PORTFOLIO = {
   /** Absolute so it also works when the salon runs on its own domain. Fixed to the
    *  agency's own domain: an old NEXT_PUBLIC_PORTFOLIO_URL pointed at a retired page. */
   portfolioUrl: 'https://www.ursgaldigital.com/demo',
+  /** «Ийм сайт хийлгэх»: where a salon owner orders a site like this one. */
+  orderUrl: 'https://www.ursgaldigital.com/avah',
   /** The demo salon's own Facebook Page (labelled as a demo there too). */
   facebookPage: 'https://www.facebook.com/suvd.nail.atelier',
-  note: 'Ursgal Digital-ын дотоод демо. Салон, ажилтан, үйлчлүүлэгч, захиалга бүгд зохиомол.',
+  note: 'Ursgal Digital-ын хийсэн жишээ сайт. Салон, ажилтан, үйлчлүүлэгч, захиалга бүгд зохиомол.',
 } as const
 
 /**
@@ -60,11 +62,11 @@ export const DEMO_SALON = {
   tagline: BRAND.tagline,
   about:
     'Сувд бол хумсны арчилгаа, дизайнд төвлөрсөн жижиг ателье. Бид нэг удаад нэг үйлчлүүлэгчид бүрэн анхаарч, багаж бүрийг ариутгаж, баталгаатай материал ашигладаг. Маникюр, педикюр, хумс сунгалт, гар зургийн дизайныг таны хүссэн хэлбэр, өнгөөр хийнэ.',
-  announcement: 'Зохиомол демо салон · Шинэ үйлчлүүлэгчдэд гарын парафин арчилгаа бэлэг',
+  announcement: 'Шинэ үйлчлүүлэгчдэд гарын парафин арчилгаа бэлэг',
   phone: '50000100',
   email: 'hello@suvd.example',
   addressLine: 'Сүхбаатар дүүрэг, 1-р хороо, Жишээ гудамж 12, 2 давхар',
-  addressNote: 'Зохиомол хаяг — демо зорилгоор',
+  addressNote: 'Жишээ хаяг',
   instagram: '@suvd.atelier (зохиомол)',
   facebook: 'Suvd Atelier (зохиомол)',
 } as const
