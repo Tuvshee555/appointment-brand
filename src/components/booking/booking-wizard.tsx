@@ -898,8 +898,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                 </div>
               ) : null}
               <p className="text-xs text-ink-3">
-                «Захиалах» дарснаар сервер сонгосон цаг сул эсэхийг дахин шалгаж, үнийг салоны каталогоос дахин
-                тооцоолно. Цуцлалтын нөхцөл:{' '}
+                «Захиалах» дармагц энэ цаг сул хэвээр эсэхийг дахин шалгаад захиална. Цуцлах бол:{' '}
                 {quote.deposit > 0
                   ? `${rules.cancellationNoticeHours} цагаас өмнө цуцалбал урьдчилгаа бүтэн буцна.`
                   : `${rules.cancellationNoticeHours} цагаас өмнө төлбөргүй цуцална.`}
@@ -936,7 +935,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
       </aside>
 
       {/* ---- Sticky bar (mobile) */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ivory/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+      <div data-wizard-bar className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ivory/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1 text-sm">
             {quote ? (

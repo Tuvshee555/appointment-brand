@@ -60,7 +60,7 @@ export function FeaturedServices({ catalog }: { catalog: PublicCatalog }) {
         id="featured-title"
         eyebrow="Онцлох үйлчилгээ"
         title="Хамгийн их захиалагддаг"
-        lead="Үнэ, үргэлжлэх хугацаа нь админ самбараас удирдагддаг бодит каталогоос шууд харагдана."
+        lead="Үнэ, хугацаа нь ил. Салоны эзэн өөрөө хүссэн үедээ засна."
         action={
           <ButtonLink
             href="/services"
