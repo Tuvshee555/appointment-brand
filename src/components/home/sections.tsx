@@ -144,7 +144,7 @@ export function PriceList({ catalog }: { catalog: PublicCatalog }) {
                         amount={s.price}
                         normal={s.normalPrice}
                         from={s.priceType === 'from'}
-                        className="shrink-0 text-right font-medium text-cocoa-900"
+                        className="flex flex-col items-end shrink-0 text-right sm:block font-medium text-cocoa-900"
                       />
                     </Link>
                   </li>
