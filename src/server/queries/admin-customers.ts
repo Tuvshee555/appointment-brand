@@ -4,6 +4,7 @@ import { db } from '@/server/db'
 import * as t from '@/server/db/schema'
 import type { SessionActor } from '@/server/auth/session'
 import { canSeeContacts, displayPhone } from './admin-appointments'
+import { visibleAppointments, visibleCustomers } from './visible'
 
 export type CustomerFilter = 'all' | 'upcoming' | 'regular' | 'no_show' | 'new'
 
@@ -11,7 +12,7 @@ export async function listCustomers(
   session: SessionActor,
   opts: { q: string | null; filter: CustomerFilter; page: number },
 ) {
-  const where: (SQL | undefined)[] = [eq(t.customers.salonId, session.salonId)]
+  const where: (SQL | undefined)[] = [eq(t.customers.salonId, session.salonId), visibleCustomers(session)]
   if (opts.q) {
     const q = `%${opts.q.replace(/[%_]/g, '')}%`
     where.push(or(ilike(t.customers.name, q), ilike(t.customers.phone, q.replace(/\s/g, ''))))
@@ -66,7 +67,7 @@ export async function loadCustomer(session: SessionActor, id: string) {
   const [customer] = await db
     .select()
     .from(t.customers)
-    .where(and(eq(t.customers.id, id), eq(t.customers.salonId, session.salonId)))
+    .where(and(eq(t.customers.id, id), eq(t.customers.salonId, session.salonId), visibleCustomers(session)))
   if (!customer) return null
   const [appointments, cancellations, spent] = await Promise.all([
     db
@@ -83,7 +84,7 @@ export async function loadCustomer(session: SessionActor, id: string) {
       })
       .from(t.appointments)
       .innerJoin(t.staff, eq(t.staff.id, t.appointments.staffId))
-      .where(eq(t.appointments.customerId, id))
+      .where(and(eq(t.appointments.customerId, id), visibleAppointments(session)))
       .orderBy(desc(t.appointments.startsAt)),
     db
       .select({
@@ -96,7 +97,7 @@ export async function loadCustomer(session: SessionActor, id: string) {
       })
       .from(t.cancellationRecords)
       .innerJoin(t.appointments, eq(t.appointments.id, t.cancellationRecords.appointmentId))
-      .where(eq(t.appointments.customerId, id))
+      .where(and(eq(t.appointments.customerId, id), visibleAppointments(session)))
       .orderBy(desc(t.cancellationRecords.createdAt)),
     db.execute<{ total: number }>(
       sql`select coalesce(sum(p.amount), 0)::int as total from salon.payments p join salon.appointments a on a.id = p.appointment_id where a.customer_id = ${id} and p.status = 'paid'`,

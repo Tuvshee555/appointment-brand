@@ -29,7 +29,7 @@ export const KNOWLEDGE_SEED: { topic: string; question: string; answer: string; 
   {
     topic: 'parking',
     question: 'Зогсоол байгаа юу?',
-    answer: 'Барилгын урд талд үйлчлүүлэгчийн зогсоол бий. (Зохиомол демо салоны мэдээлэл.)',
+    answer: 'Барилгын урд талд үйлчлүүлэгчийн зогсоол бий.',
     keywords: 'зогсоол, машин, parking',
   },
   {

@@ -70,7 +70,7 @@ export function MonthCalendar({
         ))}
       </div>
       <div
-        role="grid"
+        role="group"
         aria-label={`${formatMonthYear(first)} — өдөр сонгох`}
         aria-busy={loading}
         className="mt-1 grid grid-cols-7 gap-1"
@@ -88,21 +88,21 @@ export function MonthCalendar({
                 <button
                   key={d.date}
                   type="button"
-                  role="gridcell"
+                  data-day={d.date}
                   disabled={!enabled || loading}
-                  aria-selected={isSelected}
+                  aria-pressed={isSelected}
                   aria-label={`${formatDateKey(d.date)}, ${STATE_LABEL[d.state]}${d.label ? `, ${d.label}` : ''}`}
                   title={d.label ?? undefined}
                   onClick={() => onSelect(d.date)}
                   className={cn(
-                    'tabular relative flex aspect-square min-h-11 flex-col items-center justify-center rounded-xs text-[0.95rem] transition-colors sm:aspect-[1.15]',
+                    'tabular relative flex aspect-square min-h-11 flex-col items-center justify-center rounded-xs text-base transition-colors sm:aspect-[1.15]',
                     enabled &&
                       !isSelected &&
                       'border border-line-strong bg-porcelain text-cocoa-900 hover:border-cocoa-700',
                     isSelected && 'bg-cocoa-800 text-ivory',
                     d.state === 'full' && 'bg-sand/70 text-ink-3 line-through decoration-ink-3/40',
-                    d.state === 'closed' && 'text-ink-3/50',
-                    (d.state === 'past' || d.state === 'beyond') && 'text-ink-3/35',
+                    d.state === 'closed' && 'text-ink-3/70',
+                    (d.state === 'past' || d.state === 'beyond') && 'text-ink-3/60',
                   )}
                 >
                   {dayNum}
@@ -118,16 +118,16 @@ export function MonthCalendar({
                   {enabled ? (
                     <span
                       className={cn(
-                        'mt-0.5 hidden text-[0.62rem] sm:block',
+                        'mt-0.5 hidden text-base sm:block',
                         isSelected ? 'text-blush-100' : 'text-sage-600',
                       )}
                     >
                       {d.slotCount} сул
                     </span>
                   ) : d.state === 'full' ? (
-                    <span className="mt-0.5 hidden text-[0.62rem] no-underline sm:block">дүүрсэн</span>
+                    <span className="mt-0.5 hidden text-base no-underline sm:block">дүүрсэн</span>
                   ) : d.state === 'closed' ? (
-                    <span className="mt-0.5 hidden text-[0.62rem] sm:block">амарна</span>
+                    <span className="mt-0.5 hidden text-base sm:block">амарна</span>
                   ) : null}
                 </button>
               )

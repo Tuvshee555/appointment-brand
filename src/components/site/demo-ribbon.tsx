@@ -1,24 +1,24 @@
-import { ArrowUpRight } from 'lucide-react'
+import { adminDemoHref } from '@/lib/admin-link'
 import { PORTFOLIO } from '@/lib/brand'
+import { OpenChatButton } from './open-chat-button'
 
-/** One thin line: this is a sample (fictional data), and where to order a site like it. */
+const item =
+  'inline-flex h-11 items-center whitespace-nowrap underline decoration-cocoa-300 underline-offset-4 hover:decoration-ivory'
+
+/** The one sample line on every page: what this is, its admin, its chatbot, and how to order a site like it. */
 export function DemoRibbon() {
   return (
-    <div className="no-print bg-cocoa-900 text-[0.8rem] text-ivory">
-      <a
-        href={PORTFOLIO.orderUrl}
-        target="_blank"
-        rel="noopener"
-        className="container-page flex h-9 items-center justify-center gap-2 whitespace-nowrap"
-      >
-        <span className="text-cocoa-200">Жишээ сайт</span>
-        <span className="text-cocoa-300" aria-hidden>
-          ·
-        </span>
-        <span className="inline-flex items-center gap-1 font-medium underline decoration-cocoa-300 underline-offset-4">
-          Ийм сайт хийлгэх <ArrowUpRight className="size-3.5" aria-hidden />
-        </span>
-      </a>
+    <div className="no-print bg-cocoa-900 text-ivory">
+      <div className="container-page flex h-11 items-center justify-between gap-x-2 text-[12px] tracking-[-0.01em] min-[380px]:text-[13px] sm:justify-center sm:gap-x-8 sm:text-[15px]">
+        <span className="whitespace-nowrap text-cocoa-200">Жишээ сайт</span>
+        <a href={adminDemoHref()} className={item}>
+          Админыг үзэх
+        </a>
+        <OpenChatButton className={item}>Чатбот</OpenChatButton>
+        <a href={PORTFOLIO.orderUrl} target="_blank" rel="noopener" className={`${item} font-medium`}>
+          Ийм сайт хийлгэх
+        </a>
+      </div>
     </div>
   )
 }

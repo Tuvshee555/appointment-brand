@@ -9,7 +9,7 @@ import { getPublicSalon } from '@/server/queries/public'
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const salon = await getPublicSalon()
   return (
-    <>
+    <div data-site>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-ivory focus:px-4 focus:py-2"
@@ -24,7 +24,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Suspense fallback={null}>
         <MobileBookBar />
       </Suspense>
-      <ChatWidget salonName={salon.name} />
-    </>
+      <Suspense fallback={null}>
+        <ChatWidget salonName={salon.name} />
+      </Suspense>
+    </div>
   )
 }

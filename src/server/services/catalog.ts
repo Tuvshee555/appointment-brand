@@ -25,7 +25,14 @@ export interface BookingCatalog {
   staff: StaffSummary[]
 }
 
-export async function loadBookingCatalog(db: Database, salonId: string): Promise<BookingCatalog> {
+/** `normalPrices`: the realistic prices behind the test prices, for the sample history of the salon. */
+export async function loadBookingCatalog(
+  db: Database,
+  salonId: string,
+  { normalPrices = false }: { normalPrices?: boolean } = {},
+): Promise<BookingCatalog> {
+  const priceOf = (row: { price: number; normalPrice: number | null }) =>
+    normalPrices ? (row.normalPrice ?? row.price) : row.price
   const [serviceRows, categoryRows, addonRows, linkRows, staffRows, staffServiceRows] = await parallel(db, [
     () =>
       db
@@ -66,7 +73,7 @@ export async function loadBookingCatalog(db: Database, salonId: string): Promise
       categoryId: s.categoryId,
       categoryName: categoryName.get(s.categoryId) ?? '',
       durationMinutes: s.durationMinutes,
-      price: s.price,
+      price: priceOf(s),
       priceType: s.priceType,
       bufferMinutes: s.bufferMinutes,
       onlineBookable: s.onlineBookable,
@@ -76,7 +83,7 @@ export async function loadBookingCatalog(db: Database, salonId: string): Promise
   const addons = new Map<string, CatalogAddon>(
     addonRows.map((a) => [
       a.id,
-      { id: a.id, name: a.name, durationMinutes: a.durationMinutes, price: a.price, priceType: a.priceType },
+      { id: a.id, name: a.name, durationMinutes: a.durationMinutes, price: priceOf(a), priceType: a.priceType },
     ]),
   )
   const staff: StaffSummary[] = staffRows.map((s) => ({

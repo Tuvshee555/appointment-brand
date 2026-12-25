@@ -12,13 +12,13 @@ export interface RateLimitRule {
 
 export const LIMITS = {
   login: { name: 'login', limit: 8, windowSeconds: 15 * 60 },
-  demoSession: { name: 'demo-session', limit: 12, windowSeconds: 60 * 60 },
+  demoSession: { name: 'demo-session', limit: 60, windowSeconds: 60 * 60 },
   demoMutation: { name: 'demo-mutation', limit: 60, windowSeconds: 60 * 60 },
   availability: { name: 'availability', limit: 240, windowSeconds: 60 },
-  booking: { name: 'booking', limit: 8, windowSeconds: 60 * 60 },
+  booking: { name: 'booking', limit: 20, windowSeconds: 60 * 60 },
   lookup: { name: 'lookup', limit: 20, windowSeconds: 15 * 60 },
   customerChange: { name: 'customer-change', limit: 10, windowSeconds: 60 * 60 },
-  payment: { name: 'payment', limit: 30, windowSeconds: 10 * 60 },
+  payment: { name: 'payment', limit: 400, windowSeconds: 10 * 60 },
   paymentCallback: { name: 'payment-callback', limit: 120, windowSeconds: 60 },
   chat: { name: 'chat', limit: 30, windowSeconds: 10 * 60 },
   chatDaily: { name: 'chat-daily', limit: 120, windowSeconds: 24 * 60 * 60 },

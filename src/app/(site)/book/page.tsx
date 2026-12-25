@@ -13,7 +13,7 @@ export default async function BookPage() {
   return (
     <div className="container-page pt-10 pb-32 lg:pt-14 lg:pb-24">
       <Suspense fallback={<div className="h-[60vh]" aria-hidden />}>
-        <BookingWizard catalog={catalog} rules={salon.rules} />
+        <BookingWizard catalog={catalog} rules={salon.rules} sample={salon.isDemo} />
       </Suspense>
     </div>
   )

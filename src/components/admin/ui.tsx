@@ -43,7 +43,7 @@ export function Card({
     <section className={cn('surface min-w-0', className)}>
       {title ? (
         <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-          <h2 className="text-[0.95rem] font-medium text-cocoa-900">{title}</h2>
+          <h2 className="text-lg font-medium text-cocoa-900">{title}</h2>
           {action}
         </header>
       ) : null}
@@ -72,7 +72,7 @@ export function StatCard({
         tone === 'danger' && 'border-rose-600/25 bg-rose-50',
       )}
     >
-      <p className="text-xs font-medium tracking-wide text-ink-3 uppercase">{label}</p>
+      <p className="text-sm leading-snug text-ink-3">{label}</p>
       <p className="tabular mt-2 font-display text-[2rem] leading-none text-cocoa-900">{value}</p>
       {hint ? <p className="mt-2 text-xs text-ink-3">{hint}</p> : null}
     </div>

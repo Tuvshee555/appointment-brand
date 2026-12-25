@@ -16,7 +16,9 @@ import { STATUS_EXPLANATIONS, STATUS_LABELS, type AppointmentStatus } from '@/li
 import { addDays, dateKeyOf, type DateKey } from '@/lib/datetime'
 import { formatMoney } from '@/lib/money'
 import { ServiceError } from '@/server/context'
+import { everydayQuestion, type Everyday } from './engine/everyday'
 import { matchKnowledge } from './engine/knowledge'
+import { probeOf } from './engine/text'
 import type { Topic } from './engine/intents'
 import { bareHour, type TimeRange } from './engine/when'
 import {
@@ -409,7 +411,11 @@ class Turn {
       }
     }
     const intents = r.det.intents
-    const infoTopics = r.det.topics.filter((t) => INFO_TOPICS.includes(t))
+    const deposit = r.det.topics.includes('deposit') && !r.services.length && !r.generic
+    // "Урьдчилгаа хэд вэ" asks for the deposit alone, not for the whole price list.
+    const infoTopics = r.det.topics.filter(
+      (t) => INFO_TOPICS.includes(t) && !(deposit && (t === 'price' || t === 'payment')),
+    )
     const strongBooking = STRONG_BOOKING.test(r.norm) || STRONG_BOOKING.test(text.toLowerCase())
     if (!isEmptyReading(r)) s.unknownStreak = 0
 
@@ -421,6 +427,12 @@ class Turn {
 
     // A beauty service the salon does not offer: say so, never substitute a nail service.
     if (r.outside && !r.services.length) return this.notOffered(r.outside)
+
+    // ---- 0b: everyday questions that are neither a booking nor a price
+    if (!s.awaiting && !s.draft && !s.change && !s.manage) {
+      const topic = everydayQuestion(probeOf(text), r.staffNamed.length > 0)
+      if (topic && (await this.everyday(topic, r))) return
+    }
 
     // ---- 1: a summary waiting for an answer
     if (s.change) {
@@ -497,6 +509,19 @@ class Turn {
         ((r.date || r.time !== undefined || r.range || r.det.topics.includes('availability')) && !intents.length))
     ) {
       this.merge(r)
+      if (r.also && this.state.booking && !this.state.booking.serviceIds.includes(r.also.id)) {
+        const extra = this.service(r.also.id)
+        const b = this.state.booking
+        if (extra && b.serviceIds.length < this.snap.salon.maxServicesPerBooking) {
+          b.serviceIds = [...b.serviceIds, extra.id]
+          this.say(
+            this.t(
+              `«${r.also.label}» гэдгийг «${extra.name}» гэж авлаа. Өөр бол нэрийг нь бичээрэй.`,
+              `I took “${r.also.label}” as “${extra.name}”. If you meant another one, write its name.`,
+            ),
+          )
+        }
+      }
       return this.bookingFlow()
     }
 
@@ -941,7 +966,7 @@ class Turn {
           : this.t('Утасны дугаараа бичнэ үү (8 орон).', 'Please send your phone number (8 digits).')
     const hint =
       this.snap.salon.isDemo && !s.demoHintShown
-        ? this.t(' Демо: жишээ нэр, дугаар бичиж болно.', ' (Demo: a sample name and number are fine.)')
+        ? this.t(' Жишээ нэр, дугаар бичиж болно.', ' (Demo: a sample name and number are fine.)')
         : ''
     if (hint) s.demoHintShown = true
     this.say(
@@ -1102,8 +1127,8 @@ class Turn {
       if (outcome.status === 'awaiting_deposit')
         lines.push(
           this.t(
-            `${formatMoney(outcome.deposit)} урьдчилгааг ${this.snap.salon.holdMinutes} минутын дотор «Захиалгаа харах» хуудаснаас төлбөл цаг баталгаажна.${this.snap.salon.isDemo ? ' Демо: QPay-н симуляц, бодит мөнгө авахгүй.' : ''}`,
-            `Pay the ${formatMoney(outcome.deposit)} deposit within ${this.snap.salon.holdMinutes} minutes on the booking page to confirm it.${this.snap.salon.isDemo ? ' Demo: QPay is simulated, no real money is taken.' : ''}`,
+            `${formatMoney(outcome.deposit)} урьдчилгааг ${this.snap.salon.holdMinutes} минутын дотор «Захиалгаа харах» хуудаснаас төлбөл цаг баталгаажна.`,
+            `Pay the ${formatMoney(outcome.deposit)} deposit within ${this.snap.salon.holdMinutes} minutes on the booking page to confirm it.`,
           ),
         )
       this.say(lines.join('\n'))
@@ -1930,6 +1955,136 @@ class Turn {
     this.quick(this.menu())
   }
 
+  /** Answers an everyday question (engine/everyday.ts); false when the normal flow does it better. */
+  async everyday(topic: Everyday, r: Reading): Promise<boolean> {
+    const salon = this.snap.salon
+    const call = phone(salon.phone)
+    const book: QuickReply[] = [{ label: this.t('Цаг захиалах', 'Book'), message: this.t('Цаг захиалъя', 'Book an appointment') }]
+    const lines: string[] = []
+    switch (topic) {
+      case 'peeled':
+        this.handOver('complaint')
+        return true
+      case 'staff_days':
+        for (const id of r.staffNamed) {
+          const m = this.snap.staff.find((x) => x.id === id)
+          if (m)
+            lines.push(
+              this.t(
+                `${m.name}: ${m.workdays.map((d) => weekdayName(d, 'mn')).join(', ')} гарагт ажиллана.`,
+                `${m.name} works on ${m.workdays.map((d) => weekdayName(d, 'en')).join(', ')}.`,
+              ),
+            )
+        }
+        lines.push(this.t('Сул цагийг нь харах бол үйлчилгээгээ бичээрэй.', 'Tell me the service to see free times.'))
+        this.state.booking = { ...(this.state.booking ?? { serviceIds: [] }), staffId: r.staffNamed[0] }
+        break
+      case 'discount': {
+        const prices = this.snap.services.map((x) => x.price)
+        lines.push(
+          this.t('Одоогоор хямдрал алга, үнийг чатаар буулгах боломжгүй.', 'There is no discount now, and I can’t lower prices in the chat.'),
+          this.t(
+            `Үйлчилгээ ${formatMoney(Math.min(...prices))}–${formatMoney(Math.max(...prices))}.${salon.isDemo ? ' Энэ нь туршилтын үнэ.' : ''}`,
+            `Services cost ${formatMoney(Math.min(...prices))} to ${formatMoney(Math.max(...prices))}.`,
+          ),
+        )
+        break
+      }
+      case 'transfer':
+        lines.push(
+          this.t(
+            'Данс руу шилжүүлж авдаггүй. Урьдчилгааг QPay-ээр, үлдсэнийг салон дээр карт эсвэл бэлнээр төлнө.',
+            'We don’t take bank transfers. The deposit is paid with QPay, the rest at the salon by card or cash.',
+          ),
+        )
+        break
+      case 'receipt':
+        lines.push(
+          salon.isDemo
+            ? this.t('Энэ бол жишээ салон тул и-баримт гаргахгүй.', 'This is a sample salon, so it does not issue VAT receipts.')
+            : this.t(`И-баримтын талаар ${call} руу залгаж тодруулна уу.`, `Please call ${call} about VAT receipts.`),
+        )
+        break
+      case 'job':
+        lines.push(
+          salon.isDemo
+            ? this.t('Одоогоор ажилтан авахгүй байгаа. Энэ бол жишээ салон.', 'We are not hiring: this is a sample salon.')
+            : this.t(`Ажлын байрны талаар ${call} руу залгана уу.`, `Please call ${call} about jobs.`),
+        )
+        break
+      case 'gift_card':
+        lines.push(this.t('Бэлгийн карт одоогоор байхгүй.', 'We don’t have gift cards at the moment.'))
+        break
+      case 'health':
+        lines.push(
+          this.t(
+            `Эрүүл мэндийн зөвлөгөө надаас авч болохгүй, эмчээсээ асуугаарай. Захиалгын тэмдэглэлд бичвэл мастер анхаарна. Утас: ${call}.`,
+            `I can’t give health advice; please ask your doctor. Write it in the booking note and the specialist will take care. Phone: ${call}.`,
+          ),
+        )
+        break
+      case 'children':
+        lines.push(
+          this.t(
+            `Хүүхдэд үйлчилдэг эсэх нь энд бичигдээгүй тул таамаглаж хэлэхгүй. ${call} руу залгаж тодруулаарай.`,
+            `I have no published information about children, so I won’t guess. Please call ${call}.`,
+          ),
+        )
+        break
+      case 'men': {
+        const own = this.snap.services.find((x) => /эрэгтэй/iu.test(x.name))
+        if (!own || r.services.length) return false
+        lines.push(this.t('Болно, эрчүүдэд бас үйлчилнэ.', 'Yes, men are welcome.'), serviceLine(own, this.locale))
+        this.state.focus = { ...this.state.focus, serviceIds: [own.id] }
+        break
+      }
+      case 'walk_in': {
+        const entry = this.snap.knowledge.find((k) => /захиалгагүй/iu.test(k.question))
+        if (!entry || r.services.length || r.date) return false
+        lines.push(entry.answer)
+        break
+      }
+      case 'repair': {
+        const fix = this.snap.services.find((x) => /засвар/iu.test(x.name))
+        if (!fix) return false
+        lines.push(this.t('Засаж өгнө.', 'We can repair it.'), serviceLine(fix, this.locale))
+        this.state.focus = { ...this.state.focus, serviceIds: [fix.id] }
+        break
+      }
+      case 'brand':
+        lines.push(
+          this.t(
+            `Ямар брэнд хэрэглэдэг нь энд бичигдээгүй тул таамаглаж хэлэхгүй. ${call} руу залгаж асуугаарай.`,
+            `The brands we use are not published here, so I won’t guess. Please call ${call}.`,
+          ),
+        )
+        break
+      case 'by_phone':
+        lines.push(this.t(`Болно, ${call} руу залгаарай. Энд чатаар ч шууд захиалж болно.`, `Yes, call ${call}. You can also book right here.`))
+        break
+      case 'combo_price': {
+        const kinds = this.snap.categories.filter((c) => /маникюр|педикюр/iu.test(c.name) && c.serviceIds.length)
+        const from = kinds.map((c) =>
+          Math.min(...c.serviceIds.map((id) => this.service(id)?.price ?? Number.POSITIVE_INFINITY)),
+        )
+        if (kinds.length < 2) return false
+        lines.push(
+          ...kinds.map((c, i) => `${c.name} — ${formatMoney(from[i])}${this.t('-өөс', ' and up')}`),
+          this.t(`Хамт хийлгэвэл ${formatMoney(from.reduce((x, y) => x + y, 0))}-өөс.`, `Together from ${formatMoney(from.reduce((x, y) => x + y, 0))}.`),
+        )
+        break
+      }
+      case 'refund_policy':
+        if (r.reference) return false
+        lines.push(salon.cancellationPolicy)
+        break
+    }
+    this.intent = `everyday:${topic}`
+    this.say(lines.join('\n'))
+    this.quick(book)
+    return true
+  }
+
   notOffered(term: string) {
     this.intent = 'not_offered'
     this.event('not_offered', 'info', { detail: { term } })
@@ -1976,8 +2131,8 @@ class Turn {
     this.event('payment_claim', 'info')
     this.say(
       this.t(
-        'Урьдчилгааг систем QPay-ээс шалгаж баталгаажуулдаг — би төлбөр орсныг батлах боломжгүй. Захиалгын хуудсан дээрх «Төлбөр шалгах» товчийг дарна уу. Асуудал хэвээр бол ажилтанд дамжуулъя.',
-        'Deposits are confirmed automatically once QPay reports them — I can’t confirm a payment myself. Press “Check payment” on your booking page. If it still looks wrong, I can pass this to staff.',
+        'Урьдчилгааг систем QPay-ээс шалгаж баталгаажуулдаг — би төлбөр орсныг батлах боломжгүй. Захиалгын хуудсаа нээвэл төлбөр орсон эсэх нь харагдана. Асуудал хэвээр бол ажилтанд дамжуулъя.',
+        'Deposits are confirmed automatically once QPay reports them — I can’t confirm a payment myself. Open your booking page to see it. If it still looks wrong, I can pass this to staff.',
       ),
     )
     this.quick([{ label: this.t('Ажилтантай холбогдох', 'Talk to staff'), action: { type: 'human' } }])
@@ -2010,7 +2165,7 @@ class Turn {
       this.parts.push({
         type: 'notice',
         text: this.t(
-          'Демо: мэдэгдэл бодитоор илгээгдэхгүй, зөвхөн бүртгэлд хадгалагдана.',
+          'Жишээ салон тул мэдэгдэл жинхэнээр илгээгдэхгүй.',
           'Demo: no real message is sent; it is only logged.',
         ),
       })

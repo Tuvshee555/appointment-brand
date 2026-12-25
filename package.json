@@ -23,6 +23,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:demo": "tsx scripts/seed.ts --demo",
+    "db:test-prices": "tsx scripts/test-prices.ts",
     "db:reset-demo": "tsx scripts/reset-demo.ts",
     "db:inspect": "tsx scripts/inspect.ts",
     "db:dev": "tsx scripts/dev-db.ts",

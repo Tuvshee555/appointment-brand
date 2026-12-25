@@ -3,6 +3,8 @@ import { and, asc, eq, gt, gte, inArray, lt, sql } from 'drizzle-orm'
 import { dateKeyOf, dayBounds, addDays } from '@/lib/datetime'
 import { db } from '@/server/db'
 import * as t from '@/server/db/schema'
+import type { SessionActor } from '@/server/auth/session'
+import { visibleAppointments } from './visible'
 
 export async function listStaffAdmin(salonId: string, now: Date) {
   const today = dateKeyOf(now)
@@ -45,7 +47,8 @@ export async function listStaffAdmin(salonId: string, now: Date) {
   }))
 }
 
-export async function loadStaffAdmin(salonId: string, staffId: string, now: Date) {
+export async function loadStaffAdmin(session: SessionActor, staffId: string, now: Date) {
+  const salonId = session.salonId
   const [staff] = await db
     .select()
     .from(t.staff)
@@ -94,6 +97,7 @@ export async function loadStaffAdmin(salonId: string, staffId: string, now: Date
         .where(
           and(
             eq(t.appointments.staffId, staffId),
+            visibleAppointments(session),
             gte(t.appointments.startsAt, dayBounds(today).start),
             lt(t.appointments.startsAt, dayBounds(addDays(today, 14)).end),
             inArray(t.appointments.status, ['pending', 'confirmed', 'awaiting_deposit', 'completed', 'no_show']),

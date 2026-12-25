@@ -65,13 +65,13 @@ export function ChatPartView({
     case 'text':
       return <p className="whitespace-pre-line">{part.text}</p>
     case 'handoff':
-      return <p className="rounded-xs bg-amber-50 px-3 py-2 text-[0.85rem] text-amber-700">{part.text}</p>
+      return <p className="rounded-xs bg-amber-50 px-3 py-2 text-base text-amber-700">{part.text}</p>
     case 'notice':
-      return <p className="rounded-xs bg-sand px-3 py-1.5 text-[0.75rem] text-ink-3">{part.text}</p>
+      return <p className="rounded-xs bg-sand px-3 py-1.5 text-base text-ink-3">{part.text}</p>
     case 'staff':
       return (
         <div>
-          <p className="flex items-center gap-1.5 text-[0.72rem] font-medium text-cocoa-600">
+          <p className="flex items-center gap-1.5 text-base font-medium text-cocoa-600">
             <UserRound className="size-3.5" aria-hidden /> {part.name} · ажилтан
           </p>
           <p className="mt-0.5 whitespace-pre-line">{part.text}</p>
@@ -86,7 +86,7 @@ export function ChatPartView({
               type="button"
               disabled={busy}
               onClick={() => onQuick(o)}
-              className="rounded-full border border-cocoa-300 bg-porcelain px-3 py-1.5 text-[0.8rem] text-cocoa-800 hover:border-cocoa-700 disabled:opacity-50"
+              className="rounded-full border border-cocoa-300 bg-porcelain px-3 py-1.5 text-base text-cocoa-800 hover:border-cocoa-700 disabled:opacity-50"
             >
               {o.label}
             </button>
@@ -96,7 +96,7 @@ export function ChatPartView({
     case 'slots':
       return (
         <div className="space-y-2">
-          <p className="text-[0.8rem] text-ink-3">
+          <p className="text-base text-ink-3">
             {part.dateLabel} · {part.serviceLabel}
           </p>
           <div className="grid grid-cols-4 gap-1.5">
@@ -118,8 +118,8 @@ export function ChatPartView({
       const s = part.summary
       return (
         <div className="space-y-3 rounded-xs border border-cocoa-200 bg-porcelain p-3">
-          <p className="text-[0.75rem] font-semibold tracking-wide text-cocoa-600 uppercase">Захиалгын хураангуй</p>
-          <ul className="space-y-1 text-[0.85rem]">
+          <p className="text-base font-semibold text-cocoa-600">Захиалгын хураангуй</p>
+          <ul className="space-y-1 text-base">
             {s.services.map((svc) => (
               <li key={svc.name}>
                 <div className="flex justify-between gap-3">
@@ -138,7 +138,7 @@ export function ChatPartView({
               </li>
             ))}
           </ul>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-line pt-2 text-[0.82rem]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-line pt-2 text-base">
             <dt className="text-ink-3">Мастер</dt>
             <dd>{s.staffName}</dd>
             <dt className="text-ink-3">Өдөр</dt>
@@ -163,7 +163,7 @@ export function ChatPartView({
               {s.customerName}, {s.customerPhone}
             </dd>
           </dl>
-          <p className="text-[0.75rem] text-ink-3">Баталгаажуулсны дараа төлөв: {s.statusAfter}</p>
+          <p className="text-base text-ink-3">Баталгаажуулсны дараа төлөв: {s.statusAfter}</p>
           <div className="flex gap-2">
             <button
               type="button"
@@ -188,7 +188,7 @@ export function ChatPartView({
     case 'appointment': {
       const s = part.summary
       return (
-        <div className="rounded-xs border border-line bg-ivory p-3 text-[0.82rem]">
+        <div className="rounded-xs border border-line bg-ivory p-3 text-base">
           <p className="flex items-center gap-2 font-medium text-cocoa-900">
             <CalendarClock className="size-4" aria-hidden /> {s.reference} · {s.statusLabel}
           </p>
@@ -204,8 +204,8 @@ export function ChatPartView({
     case 'change': {
       const s = part.summary
       return (
-        <div className="space-y-2 rounded-xs border border-cocoa-200 bg-porcelain p-3 text-[0.82rem]">
-          <p className="text-[0.75rem] font-semibold tracking-wide text-cocoa-600 uppercase">
+        <div className="space-y-2 rounded-xs border border-cocoa-200 bg-porcelain p-3 text-base">
+          <p className="text-base font-semibold text-cocoa-600">
             {s.kind === 'cancel' ? 'Цуцлах хүсэлт' : 'Цаг өөрчлөх хүсэлт'}
           </p>
           <p>
@@ -246,10 +246,10 @@ export function ChatPartView({
           <p className="flex items-center gap-2 text-sm font-medium text-sage-700">
             <CalendarCheck2 className="size-4" aria-hidden /> {part.reference} · {part.statusLabel}
           </p>
-          <p className="text-[0.82rem] text-ink-2">{part.explanation}</p>
+          <p className="text-base text-ink-2">{part.explanation}</p>
           <Link
             href={part.link ?? `/booking/${part.reference}`}
-            className="inline-block text-[0.82rem] font-medium text-cocoa-800 underline underline-offset-4"
+            className="inline-block text-base font-medium text-cocoa-800 underline underline-offset-4"
           >
             Захиалгаа харах
           </Link>
@@ -263,7 +263,6 @@ const POLL_MS = 6000
 export function ChatWidget({ salonName }: { salonName: string }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [mode, setMode] = useState<'ai' | 'rules'>('rules')
   const [status, setStatus] = useState<ConversationStatus>('bot')
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -296,7 +295,6 @@ export function ChatWidget({ salonName }: { salonName: string }) {
       const res = await callChat(body.message ? { ...body, clientMessageId: newId() } : body)
       setBusy(false)
       if (res.error) setError(res.error)
-      setMode(res.mode)
       if (res.status) setStatus(res.status)
       append(res.messages.map((m) => ({ ...m, createdAt: m.createdAt ?? new Date().toISOString() })))
     },
@@ -340,6 +338,8 @@ export function ChatWidget({ salonName }: { salonName: string }) {
   useEffect(() => {
     const openChat = () => setOpen(true)
     window.addEventListener('suvd:open-chat', openChat)
+    // /?chat=1 is the chatbot's own address: the page opens with the conversation already there.
+    if (new URLSearchParams(window.location.search).get('chat') === '1') setTimeout(openChat, 0)
     return () => window.removeEventListener('suvd:open-chat', openChat)
   }, [])
 
@@ -361,25 +361,25 @@ export function ChatWidget({ salonName }: { salonName: string }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed right-4 bottom-24 z-40 flex size-12 max-sm:[body:has([data-book-bar])_&]:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:[body:has([data-book-bar])_&]:shadow-none max-lg:[body:has([data-wizard-bar])_&]:hidden items-center justify-center gap-2 rounded-full bg-cocoa-900 text-sm text-ivory shadow-lift hover:bg-cocoa-800 sm:bottom-6 sm:h-14 sm:w-auto sm:pr-5 sm:pl-4"
-          aria-label="Чат туслах нээх"
+          className="fixed right-4 bottom-24 z-40 flex size-14 max-sm:[body:has([data-book-bar])_&]:size-12 max-sm:[body:has([data-book-bar])_&]:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:[body:has([data-book-bar])_&]:shadow-none max-lg:[body:has([data-wizard-bar])_&]:hidden items-center justify-center gap-2 rounded-full bg-cocoa-900 text-sm text-ivory shadow-lift hover:bg-cocoa-800 sm:bottom-6 sm:h-14 sm:w-auto sm:pr-5 sm:pl-4"
+          aria-label="Чатбот нээх"
         >
           <MessageCircle className="size-5" aria-hidden />
-          <span className="max-sm:sr-only">Асуух</span>
+          <span className="max-sm:sr-only">Чатбот</span>
         </button>
       )}
       {open && (
         <section
-          aria-label="Сувдын туслах"
+          aria-label="Сувд чатбот"
           className="fixed inset-x-2 bottom-2 z-50 flex max-h-[min(42rem,calc(100dvh-1rem))] flex-col overflow-hidden rounded-card border border-line bg-ivory shadow-lift sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[25rem]"
         >
           <header className="flex items-center justify-between gap-3 border-b border-line bg-porcelain px-4 py-3">
             <div>
-              <p className="font-display text-xl leading-none text-cocoa-900">{salonName} · туслах</p>
-              <p className="mt-1 text-[0.7rem] text-ink-3">
+              <p className="font-display text-xl leading-none text-cocoa-900">{salonName} чатбот</p>
+              <p className="mt-1 text-base text-ink-3">
                 {status === 'staff'
                   ? 'Ажилтан энэ чатад хариулж байна'
-                  : `${mode === 'ai' ? 'AI туслах · ' : 'Цаг захиалгын туслах · '}салоны бодит үнэ, сул цагаас хариулна`}
+                  : 'Үнэ, сул цагийг шууд шалгаж хариулна'}
               </p>
             </div>
             <div className="flex items-center gap-1">
@@ -390,7 +390,7 @@ export function ChatWidget({ salonName }: { salonName: string }) {
                   setStatus('bot')
                   void send({ action: { type: 'reset' } })
                 }}
-                className="inline-flex size-9 items-center justify-center rounded-xs text-ink-3 hover:bg-sand"
+                className="inline-flex size-11 items-center justify-center rounded-xs text-ink-3 hover:bg-sand"
                 aria-label="Яриаг шинээр эхлүүлэх"
               >
                 <RotateCcw className="size-4" />
@@ -398,7 +398,7 @@ export function ChatWidget({ salonName }: { salonName: string }) {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="inline-flex size-9 items-center justify-center rounded-xs text-ink-2 hover:bg-sand"
+                className="inline-flex size-11 items-center justify-center rounded-xs text-ink-2 hover:bg-sand"
                 aria-label="Чат хаах"
               >
                 <X className="size-5" />
@@ -407,7 +407,7 @@ export function ChatWidget({ salonName }: { salonName: string }) {
           </header>
           <div
             ref={listRef}
-            className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-[0.9rem] leading-relaxed"
+            className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-base leading-relaxed"
             aria-live="polite"
           >
             {messages.map((m) => (
@@ -447,7 +447,7 @@ export function ChatWidget({ salonName }: { salonName: string }) {
                 onChange={(e) => setInput(e.target.value)}
                 maxLength={500}
                 autoComplete="off"
-                placeholder="Жишээ: margaash 3 tsagt gel budalt"
+                placeholder="Асуултаа бичнэ үү"
                 className="min-w-0 flex-1 rounded-xs border border-line-strong bg-ivory px-3 py-2.5 text-sm focus:border-cocoa-600 focus:outline-none"
               />
               <button
@@ -459,8 +459,8 @@ export function ChatWidget({ salonName }: { salonName: string }) {
                 <Send className="size-4" />
               </button>
             </div>
-            <p className="mt-2 text-[0.68rem] text-ink-3">
-              Демо: зохиомол салон. Бодит хувийн мэдээлэл бүү оруулна уу.
+            <p className="mt-2 text-base text-ink-3">
+              Энэ бол жишээ салон. Бодит цаг товлогдохгүй.
             </p>
           </form>
         </section>

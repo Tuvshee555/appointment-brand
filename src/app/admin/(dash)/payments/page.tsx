@@ -38,7 +38,7 @@ export default async function PaymentsPage({
   const sp = await searchParams
   const filter: PaymentFilter = sp.filter && sp.filter in FILTERS ? (sp.filter as PaymentFilter) : 'all'
   const page = Math.max(1, Math.floor(Number(sp.page)) || 1)
-  const data = await loadPayments(session.salonId, filter, new Date(), page)
+  const data = await loadPayments(session, filter, new Date(), page)
   const mode = paymentMode()
   const href = (f: PaymentFilter, n = 1) => {
     const p = new URLSearchParams()
@@ -57,7 +57,7 @@ export default async function PaymentsPage({
         QPay горим:{' '}
         <strong>
           {mode === 'mock'
-            ? 'симуляц (демо — мөнгө шилжихгүй)'
+            ? 'жишээ төлбөр'
             : mode === 'sandbox'
               ? 'sandbox (туршилт)'
               : 'production'}
@@ -164,7 +164,7 @@ export default async function PaymentsPage({
                           : 'Бүтэн'}{' '}
                     · {METHOD[p.method]}
                     {p.provider === 'simulated' ? (
-                      <span className="block text-xs text-blush-700">туршилтын</span>
+                      <span className="block text-xs text-blush-700">жишээ</span>
                     ) : null}
                   </td>
                   <td className={td}>

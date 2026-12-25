@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Logo } from '@/components/brand/logo'
+import { adminDemoHref } from '@/lib/admin-link'
 import { PORTFOLIO } from '@/lib/brand'
 import { minutesToTime, WEEKDAYS_MN } from '@/lib/datetime'
 import { formatPhone, phoneHref } from '@/lib/phone'
@@ -96,9 +97,9 @@ export function Footer({ salon }: { salon: PublicSalon }) {
             <Link href="/credits" className="hover:text-ivory">
               Зургийн эх сурвалж
             </Link>
-            <Link href="/admin" className="hover:text-ivory">
-              Админ самбар үзэх
-            </Link>
+            <a href={adminDemoHref()} className="hover:text-ivory">
+              Админыг үзэх
+            </a>
             <a href={PORTFOLIO.orderUrl} target="_blank" rel="noopener" className="font-medium text-ivory underline underline-offset-4">
               Ийм сайт хийлгэх
             </a>

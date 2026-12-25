@@ -1,13 +1,13 @@
 import { and, eq, inArray } from 'drizzle-orm'
-import { Info } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { AdminSidebar } from '@/components/admin/nav'
-import { formatTime } from '@/lib/datetime'
+import { PORTFOLIO } from '@/lib/brand'
 import { getSessionActor } from '@/server/auth/session'
 import { db } from '@/server/db'
 import * as t from '@/server/db/schema'
+import { visibleAppointments } from '@/server/queries/visible'
 
 export const metadata: Metadata = {
   title: { default: 'Самбар', template: '%s · Сувд самбар' },
@@ -25,6 +25,7 @@ async function Sidebar() {
     t.appointments,
     and(
       eq(t.appointments.salonId, session.salonId),
+      visibleAppointments(session),
       inArray(t.appointments.status, ['pending', 'awaiting_deposit']),
       session.role === 'specialist' && session.staffId ? eq(t.appointments.staffId, session.staffId) : undefined,
     ),
@@ -42,25 +43,23 @@ async function Sidebar() {
 async function DemoBanner() {
   const session = await getSessionActor()
   if (!session?.isDemo) return null
+  const item = 'inline-flex h-11 items-center whitespace-nowrap underline underline-offset-4'
   return (
-    <div className="flex items-start gap-3 border-b border-blush-200 bg-blush-50 px-4 py-2.5 text-[0.82rem] text-blush-700 sm:px-6 lg:px-10">
-      <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <div className="flex flex-1 flex-col gap-1 md:flex-row md:items-center md:justify-between md:gap-4">
-        <p>
-          <span className="font-semibold">Демо самбар.</span> Өөрчлөлт хадгалагдахгүй — зөвхөн өөрийн туршилтын
-          захиалгаа жинхэнээр өөрчилнө. Хандалт {formatTime(session.expiresAt)} хүртэл.
-        </p>
-        <Link href="/book" className="shrink-0 font-medium underline underline-offset-4">
-          Туршилтын захиалга үүсгэх
-        </Link>
-      </div>
+    <div className="flex h-11 items-center justify-between gap-3 border-b border-blush-200 bg-blush-50 px-4 text-[13.5px] text-blush-700 sm:justify-start sm:gap-8 sm:px-6 sm:text-[15px] lg:px-10">
+      <span className="whitespace-nowrap">Жишээ админ</span>
+      <Link href="/" className={item}>
+        Сайт руу буцах
+      </Link>
+      <a href={PORTFOLIO.orderUrl} target="_blank" rel="noopener" className={`${item} font-medium`}>
+        Ийм сайт хийлгэх
+      </a>
     </div>
   )
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-ivory lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
+    <div data-admin className="min-h-dvh bg-ivory lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <div className="bg-cocoa-900 lg:min-h-dvh">
         <Suspense fallback={<div className="h-16 lg:h-dvh" />}>
           <Sidebar />

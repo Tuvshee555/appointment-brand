@@ -60,11 +60,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader
         eyebrow={formatDateKey(data.today)}
-        title={scoped ? 'Миний өдөр' : 'Өнөөдрийн тойм'}
+        title={scoped ? 'Миний өдөр' : 'Өнөөдөр'}
         description={
           scoped
             ? 'Мастерын эрх: зөвхөн өөрийн захиалга, хуваарь харагдана.'
-            : 'Бүх тоо салоны өгөгдлийн сангаас шууд тооцоологдоно.'
+            : session.isDemo ? 'Тоо, захиалга нь жишээ. Таны хийсэн захиалга ч энд орж ирнэ.' : undefined
         }
         actions={
           session.permissions.includes('appointments.view') ? (
@@ -78,41 +78,50 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <p className="mb-6 rounded-xs bg-amber-50 px-4 py-3 text-sm text-amber-700">Тэр хэсгийг харах эрх танд алга.</p>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      {data.own ? (
+        <Link
+          href={`/admin/appointments/${data.own.id}`}
+          className="mb-4 block rounded-card border-2 border-cocoa-800 bg-porcelain p-5 hover:bg-white"
+        >
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-lg font-semibold text-cocoa-900">Таны захиалга {data.own.reference}</span>
+            <StatusBadge status={data.own.status} />
+          </span>
+          <span className="mt-1 block text-base text-ink-2">
+            {data.own.customerName} · {data.own.services}
+          </span>
+          <span className="mt-0.5 block text-base text-ink-3">
+            {formatDateTime(data.own.startsAt)} · {data.own.staffName} · {formatMoney(data.own.total)}
+          </span>
+          <span className="mt-3 inline-flex items-center gap-1.5 text-base font-medium text-cocoa-800">
+            Нээх <ArrowRight className="size-4" aria-hidden />
+          </span>
+        </Link>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {closedToday ? (
-          <StatCard
-            label="Өнөөдөр"
-            value="Амарна"
-            hint={`${focusLabel} ${data.todayList.length} захиалга`}
-            tone="accent"
-          />
+          <StatCard label={`Захиалга, ${focusLabel}`} value={data.todayList.length} hint="Өнөөдөр салон амарна" tone="accent" />
         ) : (
-          <StatCard label="Өнөөдөр" value={data.counts.today} hint="захиалга" tone="accent" />
+          <StatCard label="Өнөөдрийн захиалга" value={data.counts.today} tone="accent" />
         )}
-        <StatCard label="Ойрын 7 хоног" value={data.counts.upcoming} hint="идэвхтэй захиалга" />
         <StatCard
-          label="Хүлээгдэж буй"
+          label="Хариу хүлээж байгаа"
           value={data.counts.pending}
-          hint="баталгаажуулах хүсэлт"
           tone={data.counts.pending ? 'warning' : 'default'}
         />
-        <StatCard label="Дууссан" value={data.counts.completedMonth} hint="энэ сард" />
-        <StatCard label="Цуцалсан" value={data.counts.cancelledMonth} hint="энэ сард" />
-        <StatCard
-          label="Ирээгүй"
-          value={data.counts.noShowMonth}
-          hint="энэ сард"
-          tone={data.counts.noShowMonth ? 'danger' : 'default'}
-        />
+        {data.revenue ? (
+          <>
+            <StatCard label="Өнөөдрийн орлого" value={formatMoney(data.revenue.today)} />
+            <StatCard label="7 хоногийн орлого" value={formatMoney(data.revenue.week)} />
+          </>
+        ) : (
+          <>
+            <StatCard label="Ойрын 7 хоног" value={data.counts.upcoming} />
+            <StatCard label="Энэ сард дууссан" value={data.counts.completedMonth} />
+          </>
+        )}
       </div>
-
-      {data.revenue ? (
-        <div className="mt-3 grid gap-3 md:grid-cols-3">
-          <StatCard label="Өнөөдрийн орлого" value={formatMoney(data.revenue.today)} hint="баталгаажсан төлбөр" />
-          <StatCard label="Сүүлийн 7 хоног" value={formatMoney(data.revenue.week)} hint="өнөөдрийг оруулаад" />
-          <StatCard label="Энэ сар" value={formatMoney(data.revenue.month)} hint="буцаалт хассан" />
-        </div>
-      ) : null}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.35fr_1fr]">
         <Card
@@ -189,8 +198,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                       <span className="block text-sm font-medium text-ink">
                         {r.customerName}
                         {r.demoVisitorHash && session.demoVisitorHash === r.demoVisitorHash ? (
-                          <span className="ml-2 rounded-xs bg-sage-50 px-1.5 py-0.5 text-[0.68rem] text-sage-700">
-                            таны туршилт
+                          <span className="ml-2 rounded-xs bg-sage-50 px-1.5 py-0.5 text-sm text-sage-700">
+                            таны захиалга
                           </span>
                         ) : null}
                       </span>
@@ -265,6 +274,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 </div>
                 <span
                   className={`size-2 rounded-full ${s.working ? 'bg-sage-600' : 'bg-line-strong'}`}
+                  role="img"
                   aria-label={s.working ? 'ажиллаж байна' : 'ажиллахгүй'}
                 />
               </li>

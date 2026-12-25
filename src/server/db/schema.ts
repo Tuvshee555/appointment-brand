@@ -250,6 +250,8 @@ export const services = salonSchema
       description: text().notNull().default(''),
       durationMinutes: smallint().notNull(),
       price: integer().notNull(),
+      /** The realistic price while `price` is a test price (sample salon); null in a real salon. */
+      normalPrice: integer(),
       /** 'from' = price shown as "…₮-өөс"; the final amount is agreed in the salon. */
       priceType: priceType().notNull().default('fixed'),
       /** Overrides the salon's default buffer after this service. */
@@ -285,6 +287,7 @@ export const serviceAddons = salonSchema
       name: varchar({ length: 120 }).notNull(),
       description: varchar({ length: 300 }).notNull().default(''),
       price: integer().notNull(),
+      normalPrice: integer(),
       priceType: priceType().notNull().default('fixed'),
       durationMinutes: smallint().notNull().default(0),
       isActive: boolean().notNull().default(true),
@@ -509,11 +512,20 @@ export const customers = salonSchema
       preferences: text(),
       marketingOptIn: boolean().notNull().default(false),
       isDemo: boolean().notNull().default(false),
+      /**
+       * Sample salon: the visitor who made this customer. Visitors share the test phone number, so
+       * each has a customer of their own and never sees what another one typed.
+       */
+      demoVisitorHash: varchar({ length: 64 }),
       createdAt: createdAt(),
       updatedAt: updatedAt(),
     },
     (t) => [
       uniqueIndex('customers_salon_phone').on(t.salonId, t.phone),
+      uniqueIndex('customers_phone').on(t.salonId, t.phone).where(sql`${t.demoVisitorHash} is null`),
+      uniqueIndex('customers_visitor_phone')
+        .on(t.salonId, t.phone, t.demoVisitorHash)
+        .where(sql`${t.demoVisitorHash} is not null`),
       index('customers_salon_name').on(t.salonId, t.name),
     ],
   )
@@ -693,11 +705,14 @@ export const payments = salonSchema
       method: paymentMethod().notNull(),
       status: paymentStatus().notNull().default('pending'),
       amount: integer().notNull(),
-      /** 'qpay' (real API), 'simulated' (portfolio demo) or 'manual' (recorded by staff). */
+      /** 'qpay' (own QPay), 'ursgal' (real QPay through Ursgal's door), 'simulated' or 'manual' (staff). */
       provider: varchar({ length: 16 }).notNull(),
       providerInvoiceId: varchar({ length: 120 }),
       providerPaymentId: varchar({ length: 120 }),
       qrText: text(),
+      /** The QR picture (base64 PNG) and bank-app links of a real invoice. */
+      qrImage: text(),
+      links: jsonb().$type<{ name: string; link: string; logo: string | null }[]>(),
       shortUrl: varchar({ length: 500 }),
       expiresAt: timestamp({ withTimezone: true }),
       paidAt: timestamp({ withTimezone: true }),

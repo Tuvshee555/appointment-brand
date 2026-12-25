@@ -7,6 +7,7 @@ import { redactCustomerText } from '@/lib/assistant/redact'
 import { formatDateTime } from '@/lib/datetime'
 import { requireAdminPage } from '@/server/auth/current'
 import { assistantProblems, EVENT_LABELS } from '@/server/queries/admin-assistant'
+import { visibleChats } from '@/server/queries/visible'
 
 export const metadata = { title: 'Асуудал · AI туслах' }
 
@@ -26,7 +27,7 @@ export default async function AssistantProblemsPage({ searchParams }: { searchPa
   const session = await requireAdminPage('assistant.view')
   await connection()
   const days = [1, 7, 30].includes(Number((await searchParams).days)) ? Number((await searchParams).days) : 7
-  const { byKind, latest } = await assistantProblems(session.salonId, new Date(), days)
+  const { byKind, latest } = await assistantProblems(session.salonId, new Date(), days, await visibleChats(session))
   const contacts = !session.isDemo && session.permissions.includes('customers.contact')
   return (
     <>

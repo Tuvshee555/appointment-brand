@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: `%s | ${BRAND.name} ${BRAND.descriptor}`,
   },
   description:
-    'Сувд — хумс, гоо сайхны ателье (зохиомол демо брэнд). Маникюр, педикюр, хумс сунгалт, дизайн. Бодит сул цагаас онлайнаар захиална.',
+    'Сувд — хумс, гоо сайхны ателье (жишээ сайт). Маникюр, педикюр, хумс сунгалт, дизайн. Бодит сул цагаас онлайнаар захиална.',
   applicationName: `${BRAND.name} ${BRAND.descriptor}`,
   openGraph: { type: 'website', locale: 'mn_MN', siteName: `${BRAND.wordmark} ${BRAND.descriptor}` },
   formatDetection: { telephone: false },

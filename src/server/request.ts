@@ -44,3 +44,22 @@ export async function visitorHash({ create }: { create: boolean }): Promise<stri
   }
   return id ? sha256Hex(`visitor:${id}`) : null
 }
+
+const CHAT_COOKIE = 'sv_chat'
+
+/** Hash of the browser's chat cookie: the owner of one website conversation. */
+export async function chatVisitorHash({ create }: { create: boolean }): Promise<string | null> {
+  const jar = await cookies()
+  let chatId = jar.get(CHAT_COOKIE)?.value
+  if ((!chatId || chatId.length > 64) && create) {
+    chatId = randomToken(18)
+    jar.set(CHAT_COOKIE, chatId, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: BASE_PATH || '/',
+      maxAge: 60 * 60 * 24 * 7,
+    })
+  }
+  return chatId && chatId.length <= 64 ? sha256Hex(`chat:${chatId}`) : null
+}

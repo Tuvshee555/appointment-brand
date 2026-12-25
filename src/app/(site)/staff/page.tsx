@@ -22,8 +22,7 @@ export default async function StaffPage() {
         <p className="eyebrow">Мастерууд</p>
         <h1 className="display mt-3 text-5xl text-cocoa-900 sm:text-6xl">Танилцаарай</h1>
         <p className="mt-4 max-w-2xl text-[1.04rem] leading-relaxed text-ink-3">
-          Мастер бүр зөвхөн өөрийн мэргэшсэн үйлчилгээг хийдэг — захиалгын үед зөвхөн тухайн үйлчилгээг хийдэг мастерууд
-          харагдана. Хөрөг зургууд нь зохиомол хүмүүсийн AI-аар бүтээсэн зураг, нэрс зохиомол.
+          Хүссэн мастераа сонгоод цагаа захиална. Нэр, зураг нь жишээ.
         </p>
       </header>
       <div className="divide-y divide-line">
@@ -102,7 +101,7 @@ export default async function StaffPage() {
                           {svc.name}
                         </Link>
                         <span className="leader" aria-hidden />
-                        <Money amount={svc.price} from={svc.priceType === 'from'} className="text-ink-3" />
+                        <Money amount={svc.price} normal={svc.normalPrice} from={svc.priceType === 'from'} className="text-ink-3" />
                       </li>
                     )
                   })}

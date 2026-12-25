@@ -22,7 +22,7 @@ export function ServiceCard({ service, priority = false }: { service: PublicServ
             className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
           />
         ) : null}
-        <span className="absolute top-3 left-3 rounded-xs bg-ivory/90 px-2 py-1 text-[0.7rem] font-medium tracking-wide text-cocoa-800">
+        <span className="absolute top-3 left-3 rounded-xs bg-ivory/90 px-2 py-1 text-base font-medium tracking-wide text-cocoa-800">
           {service.categoryName}
         </span>
       </Link>
@@ -34,7 +34,7 @@ export function ServiceCard({ service, priority = false }: { service: PublicServ
             <Clock className="size-4" aria-hidden />
             {formatDuration(service.durationMinutes)}
           </span>
-          <Money amount={service.price} from={service.priceType === 'from'} className="font-medium text-cocoa-900" />
+          <Money amount={service.price} normal={service.normalPrice} from={service.priceType === 'from'} className="font-medium text-cocoa-900" />
         </div>
       </div>
     </article>

@@ -6,6 +6,7 @@ import { db } from '@/server/db'
 import * as t from '@/server/db/schema'
 import type { SessionActor } from '@/server/auth/session'
 import { salonHoursFor } from '@/lib/availability/engine'
+import { visibleAppointments } from './visible'
 
 const COUNTED = ['awaiting_deposit', 'pending', 'confirmed', 'completed', 'no_show'] as const
 
@@ -37,7 +38,7 @@ export async function loadDashboard(session: SessionActor, now: Date) {
   const scope = staffScope(session)
   const canSeeMoney = session.permissions.includes('payments.view')
 
-  const appt = (where: SQL | undefined) => and(eq(t.appointments.salonId, salonId), scope, where)
+  const appt = (where: SQL | undefined) => and(eq(t.appointments.salonId, salonId), scope, visibleAppointments(session), where)
 
   // One day's schedule; used for today and, when the salon is closed today,
   // for the next working day.
@@ -173,6 +174,27 @@ export async function loadDashboard(session: SessionActor, now: Date) {
         : Promise.resolve([]),
     ])
 
+  // The visitor's own newest booking stands on top of the sample admin.
+  const [own] = session.demoVisitorHash
+    ? await db
+        .select({
+          id: t.appointments.id,
+          reference: t.appointments.reference,
+          status: t.appointments.status,
+          startsAt: t.appointments.startsAt,
+          total: t.appointments.totalPrice,
+          customerName: t.customers.name,
+          staffName: t.staff.displayName,
+          services: sql<string>`(select string_agg(service_name, ', ' order by sort_order) from salon.appointment_services s where s.appointment_id = ${t.appointments.id})`,
+        })
+        .from(t.appointments)
+        .innerJoin(t.customers, eq(t.customers.id, t.appointments.customerId))
+        .innerJoin(t.staff, eq(t.staff.id, t.appointments.staffId))
+        .where(appt(eq(t.appointments.demoVisitorHash, session.demoVisitorHash)))
+        .orderBy(desc(t.appointments.createdAt))
+        .limit(1)
+    : []
+
   const revenue = canSeeMoney
     ? {
         today: await revenueBetween(salonId, dayStart, dayEnd),
@@ -201,6 +223,7 @@ export async function loadDashboard(session: SessionActor, now: Date) {
   }
 
   return {
+    own: own ?? null,
     today,
     focusDay,
     todayList: focusList,

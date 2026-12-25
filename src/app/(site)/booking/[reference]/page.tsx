@@ -1,4 +1,4 @@
-import { CalendarCheck2, CircleAlert, Clock3, Hourglass, LayoutDashboard, XCircle } from 'lucide-react'
+import { ArrowUpRight, CalendarCheck2, Check, CircleAlert, Clock3, Hourglass, LayoutDashboard, XCircle } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
@@ -9,7 +9,9 @@ import { Money } from '@/components/ui/money'
 import { formatDateTime, formatDateWithWeekday, formatDuration, formatTimeRange, hoursUntil } from '@/lib/datetime'
 import { formatMoney } from '@/lib/money'
 import { formatPhone } from '@/lib/phone'
+import { adminDemoHref } from '@/lib/admin-link'
 import { cn } from '@/lib/cn'
+import { SAMPLE_LINE } from '@/lib/test-shop'
 import { authorizeBooking, loadCustomerBooking } from '@/server/queries/customer-booking'
 import { getPublicSalon } from '@/server/queries/public'
 import { visitorHash } from '@/server/request'
@@ -41,7 +43,7 @@ async function BookingContent({
   searchParams,
 }: {
   params: Promise<{ reference: string }>
-  searchParams: Promise<{ t?: string; new?: string }>
+  searchParams: Promise<{ t?: string; new?: string; paid?: string }>
 }) {
   const [{ reference: raw }, sp] = await Promise.all([params, searchParams])
   const reference = decodeURIComponent(raw).toUpperCase()
@@ -71,41 +73,74 @@ async function BookingContent({
   const paidDeposit = booking.payments
     .filter((p) => p.kind === 'deposit' && p.status === 'paid')
     .reduce((s, p) => s + p.amount, 0)
+  // Right after paying: one clear screen, the two things a visitor wants next.
+  if (sp.paid && booking.status === 'confirmed') {
+    const query = token ? `?t=${encodeURIComponent(token)}` : ''
+    return (
+      <div className="mx-auto max-w-lg text-center">
+        <span className="mx-auto grid size-24 animate-seal place-items-center rounded-full border-2 border-sage-600 text-sage-700">
+          <Check className="size-12" strokeWidth={1.6} aria-hidden />
+        </span>
+        <h1 className="display mt-6 text-5xl text-cocoa-900 sm:text-6xl">Төлбөр орлоо</h1>
+        <p className="mt-4 text-lg text-ink-2">
+          Захиалгын дугаар: <span className="tabular font-medium whitespace-nowrap text-ink">{booking.reference}</span>
+        </p>
+        <p className="mt-1 text-lg text-ink-2">
+          {formatDateWithWeekday(booking.startsAt)},{' '}
+          <span className="tabular whitespace-nowrap">{formatTimeRange(booking.startsAt, booking.endsAt)}</span>
+        </p>
+        <p className="mt-1 text-lg text-ink-2">
+          {booking.lines.map((l) => l.name).join(', ')} · {booking.staffName}
+        </p>
+        <div className="mt-8 grid gap-3">
+          <Link href={`/booking/${booking.reference}${query}`} className={cn(buttonClass('primary', 'lg'), 'h-14 text-base')}>
+            Захиалгаа харах
+          </Link>
+          {booking.isDemo ? (
+            <a
+              href={adminDemoHref(`/admin/appointments/${booking.id}`)}
+              className={cn(buttonClass('secondary', 'lg'), 'h-14 text-base')}
+            >
+              Админ дээр яаж ирснийг үзэх <ArrowUpRight className="size-5" aria-hidden />
+            </a>
+          ) : null}
+        </div>
+        <p className="mt-8 text-base text-ink-3">{SAMPLE_LINE}</p>
+      </div>
+    )
+  }
   const tone = TONE[booking.status] ?? { box: 'border-line bg-sand text-ink-2', icon: XCircle }
   const Icon = tone.icon
 
   return (
     <div className="mx-auto max-w-3xl">
-      {sp.new ? (
-        <p className="mb-6 text-sm text-sage-700">
-          Захиалга салоны системд бүртгэгдлээ. Энэ хуудасны холбоосыг хадгалаарай — цагаа өөрчлөх, цуцлахад хэрэгтэй.
-        </p>
-      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <p className="eyebrow">Захиалгын дугаар</p>
       </div>
       <h1 className="display tabular mt-2 text-5xl text-cocoa-900 sm:text-6xl">{booking.reference}</h1>
 
-      <div className={cn('mt-8 flex gap-4 rounded-card border p-5', tone.box)} role="status">
-        <Icon className="mt-0.5 size-6 shrink-0" aria-hidden />
-        <div>
-          <p className="text-lg font-medium">{booking.statusLabel}</p>
-          <p className="mt-1 text-sm opacity-90">{booking.explanation}</p>
-          {booking.replacement ? (
-            <Link
-              href={`/booking/${booking.replacement.reference}${token ? `?t=${encodeURIComponent(token)}` : ''}`}
-              className="mt-2 inline-block text-sm font-medium underline underline-offset-4"
-            >
-              Шинэ захиалга: {booking.replacement.reference}
-            </Link>
-          ) : null}
-          {booking.previous ? (
-            <p className="mt-2 text-sm opacity-80">
-              Өмнөх захиалга {booking.previous.reference}-ийн цагийг өөрчилж үүсгэсэн.
-            </p>
-          ) : null}
+      {booking.status === 'awaiting_deposit' ? null : (
+        <div className={cn('mt-8 flex gap-4 rounded-card border p-5', tone.box)} role="status">
+          <Icon className="mt-0.5 size-6 shrink-0" aria-hidden />
+          <div>
+            <p className="text-lg font-medium">{booking.statusLabel}</p>
+            <p className="mt-1 text-sm">{booking.explanation}</p>
+            {booking.replacement ? (
+              <Link
+                href={`/booking/${booking.replacement.reference}${token ? `?t=${encodeURIComponent(token)}` : ''}`}
+                className="mt-2 inline-block text-sm font-medium underline underline-offset-4"
+              >
+                Шинэ захиалга: {booking.replacement.reference}
+              </Link>
+            ) : null}
+            {booking.previous ? (
+              <p className="mt-2 text-sm opacity-80">
+                Өмнөх захиалга {booking.previous.reference}-ийн цагийг өөрчилж үүсгэсэн.
+              </p>
+            ) : null}
+          </div>
         </div>
-      </div>
+      )}
 
       {booking.status === 'awaiting_deposit' ? (
         <div className="mt-6">
@@ -121,25 +156,25 @@ async function BookingContent({
       <section aria-label="Захиалгын дэлгэрэнгүй" className="surface mt-6 divide-y divide-line">
         <dl className="grid gap-x-8 gap-y-4 p-5 sm:grid-cols-2 sm:p-6">
           <div>
-            <dt className="text-xs font-medium tracking-wide text-ink-3 uppercase">Өдөр</dt>
+            <dt className="text-xs font-medium text-ink-3">Өдөр</dt>
             <dd className="mt-1 text-lg text-cocoa-900">{formatDateWithWeekday(booking.startsAt)}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium tracking-wide text-ink-3 uppercase">Цаг</dt>
+            <dt className="text-xs font-medium text-ink-3">Цаг</dt>
             <dd className="tabular mt-1 text-lg text-cocoa-900">
               {formatTimeRange(booking.startsAt, booking.endsAt)}{' '}
               <span className="text-sm text-ink-3">({formatDuration(booking.durationMinutes)})</span>
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium tracking-wide text-ink-3 uppercase">Мастер</dt>
+            <dt className="text-xs font-medium text-ink-3">Мастер</dt>
             <dd className="mt-1 text-cocoa-900">
               {booking.staffName}
-              {!booking.staffRequested ? <span className="text-sm text-ink-3"> (систем оноосон)</span> : null}
+              
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium tracking-wide text-ink-3 uppercase">Үйлчлүүлэгч</dt>
+            <dt className="text-xs font-medium text-ink-3">Үйлчлүүлэгч</dt>
             <dd className="mt-1 text-cocoa-900">
               {booking.customerName}, <span className="tabular">{formatPhone(booking.customerPhone)}</span>
             </dd>
@@ -183,7 +218,7 @@ async function BookingContent({
                           : p.status === 'expired'
                             ? 'хугацаа дууссан'
                             : 'цуцлагдсан'}
-                    {p.provider === 'simulated' ? ' (туршилтын)' : ''}
+                    {p.provider === 'simulated' ? ' (жишээ)' : ''}
                   </span>
                   <span className="tabular">{formatMoney(p.amount)}</span>
                 </li>
@@ -239,15 +274,10 @@ async function BookingContent({
 
       {booking.isDemo ? (
         <aside className="mt-12 rounded-card border border-line bg-porcelain p-5 sm:p-6">
-          <p className="eyebrow">Демо</p>
-          <p className="mt-2 text-[0.95rem] text-ink-2">
-            {booking.ownDemoBooking
-              ? 'Энэ захиалгыг та үүсгэсэн тул админ самбарын демо дээр баталгаажуулах, цуцлах, цаг шилжүүлэхийг жинхэнээр туршиж болно.'
-              : 'Салоны эзэн энэ захиалгыг админ самбарын хуанли, захиалгын жагсаалтаас харна.'}
-          </p>
-          <Link href="/admin" className={cn(buttonClass('secondary', 'md'), 'mt-4')}>
-            <LayoutDashboard className="size-4" aria-hidden /> Админ самбар үзэх
-          </Link>
+          <p className="text-lg text-ink-2">Салоны эзэн энэ захиалгыг админ дээрээ ингэж харна.</p>
+          <a href={adminDemoHref(`/admin/appointments/${booking.id}`)} className={cn(buttonClass('primary', 'lg'), 'mt-4 w-full text-base sm:w-auto')}>
+            <LayoutDashboard className="size-5" aria-hidden /> Админ дээр үзэх
+          </a>
         </aside>
       ) : null}
     </div>
@@ -256,7 +286,7 @@ async function BookingContent({
 
 export default function BookingPage(props: {
   params: Promise<{ reference: string }>
-  searchParams: Promise<{ t?: string; new?: string }>
+  searchParams: Promise<{ t?: string; new?: string; paid?: string }>
 }) {
   return (
     <div className="container-page pt-10 pb-24 lg:pt-14">

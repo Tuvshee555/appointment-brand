@@ -56,7 +56,7 @@ export default async function ServicesAdminPage() {
                         <span className="flex items-start justify-between gap-2">
                           <span className="font-medium text-ink">{s.name}</span>
                           <span className="shrink-0 text-sm">
-                            <Money amount={s.price} from={s.priceType === 'from'} />
+                            <Money amount={s.price} normal={s.normalPrice} from={s.priceType === 'from'} />
                           </span>
                         </span>
                         <span className="mt-0.5 block text-xs text-ink-3">
@@ -120,7 +120,7 @@ export default async function ServicesAdminPage() {
                           ) : null}
                         </td>
                         <td className={cn(td, 'text-right')}>
-                          <Money amount={s.price} from={s.priceType === 'from'} />
+                          <Money amount={s.price} normal={s.normalPrice} from={s.priceType === 'from'} />
                         </td>
                         <td className={cn(td, 'max-w-52 text-xs text-ink-2')}>
                           {s.staffIds.map((id) => staffName.get(id)).join(', ') || (

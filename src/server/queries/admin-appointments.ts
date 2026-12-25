@@ -5,6 +5,7 @@ import { maskPhone } from '@/lib/phone'
 import { db } from '@/server/db'
 import * as t from '@/server/db/schema'
 import type { SessionActor } from '@/server/auth/session'
+import { visibleAppointments } from './visible'
 
 export const LIST_TABS = {
   upcoming: 'Ирэх',
@@ -38,7 +39,7 @@ export async function listAppointments(
     now: Date
   },
 ) {
-  const where: (SQL | undefined)[] = [eq(t.appointments.salonId, session.salonId)]
+  const where: (SQL | undefined)[] = [eq(t.appointments.salonId, session.salonId), visibleAppointments(session)]
   if (session.role === 'specialist' && session.staffId) where.push(eq(t.appointments.staffId, session.staffId))
   if (opts.staffId) where.push(eq(t.appointments.staffId, opts.staffId))
   const today = dateKeyOf(opts.now)
@@ -123,7 +124,7 @@ export async function loadAppointmentDetail(session: SessionActor, id: string) {
     .from(t.appointments)
     .innerJoin(t.customers, eq(t.customers.id, t.appointments.customerId))
     .innerJoin(t.staff, eq(t.staff.id, t.appointments.staffId))
-    .where(and(eq(t.appointments.id, id), eq(t.appointments.salonId, session.salonId)))
+    .where(and(eq(t.appointments.id, id), eq(t.appointments.salonId, session.salonId), visibleAppointments(session)))
   if (!row) return null
   if (session.role === 'specialist' && row.a.staffId !== session.staffId) return null
   const [lines, addons, payments, events, cancellations, notifications, replacement, previous, admins] =

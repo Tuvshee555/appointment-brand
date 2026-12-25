@@ -212,7 +212,7 @@ export async function uploadServiceImageAction(input: unknown) {
     'services.manage',
     async (ctx) => {
       if (ctx.actor.isDemo)
-        return { url: null as string | null, note: 'Демо горимд зураг Cloudinary руу илгээгдэхгүй.' }
+        return { url: null as string | null, note: 'Жишээ админд зураг хадгалагдахгүй.' }
       if (!cloudinaryConfigured()) throw new ServiceError('storage', 'Зургийн сан (Cloudinary) тохируулагдаагүй.')
       const { url } = await uploadImage(p.data.dataUrl, 'suvd-salon/services')
       await ctx.db

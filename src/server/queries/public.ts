@@ -139,6 +139,8 @@ export interface PublicService {
   description: string
   durationMinutes: number
   price: number
+  /** Crossed out beside a test price; null in a real salon. */
+  normalPrice: number | null
   priceType: 'fixed' | 'from'
   bufferMinutes: number | null
   imageUrl: string | null
@@ -155,6 +157,8 @@ export interface PublicAddon {
   name: string
   description: string
   price: number
+  /** Crossed out beside a test price; null in a real salon. */
+  normalPrice: number | null
   priceType: 'fixed' | 'from'
   durationMinutes: number
 }
@@ -251,6 +255,7 @@ export async function getPublicCatalog(): Promise<PublicCatalog> {
         description: s.description,
         durationMinutes: s.durationMinutes,
         price: s.price,
+        normalPrice: s.normalPrice,
         priceType: s.priceType,
         bufferMinutes: s.bufferMinutes,
         imageUrl: s.imageUrl,
@@ -282,6 +287,7 @@ export async function getPublicCatalog(): Promise<PublicCatalog> {
       name: a.name,
       description: a.description,
       price: a.price,
+      normalPrice: a.normalPrice,
       priceType: a.priceType,
       durationMinutes: a.durationMinutes,
     })),

@@ -3,7 +3,7 @@
 // slot is re-validated against fresh rows under a per-salon-day advisory
 // lock, and the database exclusion constraint backs it up.
 import { randomInt } from 'node:crypto'
-import { and, asc, eq, gt, inArray, lt, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm'
 import { isStaffFree, pickStaff, preliminaryDayState, salonHoursFor } from '@/lib/availability/engine'
 import type { Quote, SelectionItem } from '@/lib/booking/pricing'
 import {
@@ -191,14 +191,48 @@ async function notificationContext(db: Database, a: AppointmentRow) {
   }
 }
 
-async function upsertCustomer(db: Database, salonId: string, c: CustomerInput, isDemo: boolean): Promise<string> {
+async function upsertCustomer(
+  db: Database,
+  salonId: string,
+  c: CustomerInput,
+  isDemo: boolean,
+  visitorHash: string | null,
+): Promise<string> {
+  const values = { salonId, name: c.name, phone: c.phone, email: c.email, preferences: c.preferences, isDemo }
+  if (visitorHash) {
+    // A visitor of the sample salon: their own customer, whoever else tried the same phone number.
+    const mine = and(
+      eq(t.customers.salonId, salonId),
+      eq(t.customers.phone, c.phone),
+      eq(t.customers.demoVisitorHash, visitorHash),
+    )
+    const [own] = await db
+      .update(t.customers)
+      .set({ name: c.name, email: c.email, preferences: c.preferences, updatedAt: new Date() })
+      .where(mine)
+      .returning({ id: t.customers.id })
+    if (own) return own.id
+    const [created] = await db
+      .insert(t.customers)
+      .values({ ...values, demoVisitorHash: visitorHash })
+      .onConflictDoNothing()
+      .returning({ id: t.customers.id })
+    if (created) return created.id
+    const [other] = await db
+      .select({ id: t.customers.id })
+      .from(t.customers)
+      .where(and(eq(t.customers.salonId, salonId), eq(t.customers.phone, c.phone)))
+      .limit(1)
+    if (other) return other.id
+  }
   // An existing customer keeps their name: a phone number alone must not let
   // someone rename another person's record.
   const [row] = await db
     .insert(t.customers)
-    .values({ salonId, name: c.name, phone: c.phone, email: c.email, preferences: c.preferences, isDemo })
+    .values(values)
     .onConflictDoUpdate({
       target: [t.customers.salonId, t.customers.phone],
+      targetWhere: sql`${t.customers.demoVisitorHash} is null`,
       set: {
         email: sql`coalesce(excluded.email, ${t.customers.email})`,
         preferences: sql`coalesce(excluded.preferences, ${t.customers.preferences})`,
@@ -332,6 +366,9 @@ async function insertBooking(
           and(
             eq(t.appointments.salonId, ctx.salonId),
             eq(t.customers.phone, input.customer.phone),
+            opts.demoVisitorHash
+              ? eq(t.customers.demoVisitorHash, opts.demoVisitorHash)
+              : isNull(t.customers.demoVisitorHash),
             inArray(t.appointments.status, ['awaiting_deposit', 'pending', 'confirmed']),
             lt(t.appointments.startsAt, to),
             gt(t.appointments.endsAt, from),
@@ -354,7 +391,7 @@ async function insertBooking(
       )!
     const staff = free.find((f) => f.id === staffId)!
 
-    const customerId = await upsertCustomer(tx, ctx.salonId, input.customer, opts.isDemo)
+    const customerId = await upsertCustomer(tx, ctx.salonId, input.customer, opts.isDemo, opts.demoVisitorHash ?? null)
     const startsAt = ubToUtc(input.date, input.start)
     const endsAt = new Date(startsAt.getTime() + quote.durationMinutes * 60_000)
     const occupiedUntil = new Date(endsAt.getTime() + quote.bufferMinutes * 60_000)
@@ -538,7 +575,9 @@ export async function transitionAppointment(
     if (to === 'cancelled' || to === 'rejected' || to === 'no_show') {
       const noticeHours = Math.floor((appt.startsAt.getTime() - now.getTime()) / 3_600_000)
       const withinPolicy = opts.actor !== 'customer' || noticeHours >= settings.cancellationNoticeHours
-      if (paidDeposit) depositOutcome = to === 'no_show' || !withinPolicy ? 'forfeit' : 'refund'
+      // A visitor's test payment is never given back (the pay page says so).
+      const kept = paidDeposit?.provider === 'ursgal' || Boolean(appt.demoVisitorHash)
+      if (paidDeposit) depositOutcome = to === 'no_show' || !withinPolicy || kept ? 'forfeit' : 'refund'
       if (to !== 'no_show') {
         await tx.insert(t.cancellationRecords).values({
           appointmentId: appt.id,

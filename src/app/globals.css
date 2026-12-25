@@ -59,6 +59,17 @@
   --shadow-lift: 0 2px 6px rgb(36 26 21 / 0.06), 0 22px 48px -24px rgb(36 26 21 / 0.35);
 
   --animate-fade-in: fade-in 180ms ease-out;
+  --animate-seal: seal 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  @keyframes seal {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
   @keyframes fade-in {
     from {
       opacity: 0;
@@ -108,6 +119,22 @@
   }
 }
 
+@layer base {
+  /* The public site is read on phones by people of every age: small print sizes become 16px. */
+  [data-site] {
+    --text-xs: 1rem;
+    --text-xs--line-height: 1.5;
+    --text-sm: 1rem;
+    --text-sm--line-height: 1.5;
+  }
+  [data-admin] {
+    --text-xs: 0.875rem;
+    --text-xs--line-height: 1.45;
+    --text-sm: 1rem;
+    --text-sm--line-height: 1.45;
+  }
+}
+
 @layer components {
   .display {
     font-family: var(--font-display);
@@ -119,6 +146,12 @@
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.18em;
+    [data-site] & {
+      font-size: 1rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      text-transform: none;
+    }
     text-transform: uppercase;
     color: var(--color-cocoa-500);
   }

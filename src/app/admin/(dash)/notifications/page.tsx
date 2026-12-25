@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import Link from 'next/link'
 import { connection } from 'next/server'
 import { EmptyState, PageHeader, Pager, TableWrap, td, th } from '@/components/admin/ui'
@@ -37,6 +37,9 @@ export default async function NotificationsPage({
   const where = and(
     eq(t.notifications.salonId, session.salonId),
     audience === 'all' ? undefined : eq(t.notifications.audience, audience),
+    session.isDemo
+      ? sql`not exists (select 1 from salon.appointments v where v.id = ${t.notifications.appointmentId} and v.demo_visitor_hash is not null and v.demo_visitor_hash is distinct from ${session.demoVisitorHash})`
+      : undefined,
   )
   const [rows, total] = await Promise.all([
     db
@@ -73,7 +76,7 @@ export default async function NotificationsPage({
             on: telegram && !demo,
             note: telegram
               ? demo
-                ? 'Тохируулсан, демод унтраалттай'
+                ? 'Тохируулсан, энд унтраалттай'
                 : 'Идэвхтэй'
               : 'Telegram бот холбогдоогүй (Ursgal Digital тохируулж өгнө)',
           },
@@ -90,7 +93,7 @@ export default async function NotificationsPage({
       </div>
       {demo ? (
         <p className="mb-4 rounded-xs bg-blush-50 px-4 py-3 text-sm text-blush-700">
-          Демо горим: ямар ч мессеж гадагш илгээгдэхгүй — зөвхөн энэ бүртгэлд хадгалагдана.
+          Жишээ админ: мессеж гадагш илгээгдэхгүй, зөвхөн энд хадгалагдана.
         </p>
       ) : null}
       <div className="mb-3 flex flex-wrap gap-1">

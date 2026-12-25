@@ -77,6 +77,7 @@ export function ServiceCatalog({ catalog }: { catalog: PublicCatalog }) {
                       <h3 className="font-display text-[1.55rem] leading-tight text-cocoa-900">{s.name}</h3>
                       <Money
                         amount={s.price}
+                        normal={s.normalPrice}
                         from={s.priceType === 'from'}
                         className="pt-1 text-[1.05rem] font-medium text-cocoa-900"
                       />
@@ -84,10 +85,10 @@ export function ServiceCatalog({ catalog }: { catalog: PublicCatalog }) {
                     <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-ink-3">
                       <Clock className="size-4" aria-hidden /> {formatDuration(s.durationMinutes)}
                     </p>
-                    <p className="mt-3 text-[0.93rem] leading-relaxed text-ink-2">{s.description}</p>
+                    <p className="mt-3 text-base leading-relaxed text-ink-2">{s.description}</p>
                     {s.addonIds.length ? (
                       <div className="mt-4">
-                        <p className="text-xs font-medium tracking-wide text-ink-3 uppercase">Нэмэлт сонголт</p>
+                        <p className="text-xs font-medium text-ink-3">Нэмэлт сонголт</p>
                         <ul className="mt-2 space-y-1 text-sm">
                           {s.addonIds.map((id) => {
                             const a = addonById.get(id)!

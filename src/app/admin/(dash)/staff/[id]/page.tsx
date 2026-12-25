@@ -36,7 +36,7 @@ export default async function StaffDetailPage({ params }: { params: Promise<{ id
   }
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
   if (session.role === 'specialist' && session.staffId !== id) redirect('/admin/staff')
-  const data = await loadStaffAdmin(session.salonId, id, now)
+  const data = await loadStaffAdmin(session, id, now)
   if (!data) notFound()
   const canEdit = (session.permissions.includes('staff.manage') || session.isDemo) && session.role !== 'specialist'
 

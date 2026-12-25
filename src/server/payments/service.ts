@@ -11,7 +11,9 @@ import { ERR, ServiceError, type ServiceContext } from '@/server/context'
 import { deliverNotification, queueNotification } from '@/server/notifications'
 import { hmac } from '@/server/security/crypto'
 import { getPaymentProvider, paymentMode } from './index'
-import { SIMULATED_BANK_EVENT } from './simulated'
+import type { ProviderCheck } from './provider'
+import { SIMULATED_BANK_EVENT, SimulatedQPay } from './simulated'
+import { DOOR_PROVIDER, doorInvoice, getDoor } from './ursgal'
 
 type PaymentRow = typeof t.payments.$inferSelect
 
@@ -20,8 +22,11 @@ export interface PaymentView {
   amount: number
   status: PaymentRow['status']
   provider: string
-  mode: 'mock' | 'sandbox' | 'production'
+  /** 'door': a real QPay invoice for a test amount, through Ursgal's own account. */
+  mode: 'mock' | 'sandbox' | 'production' | 'door'
   qrText: string | null
+  qrImage: string | null
+  links: { name: string; link: string; logo: string | null }[]
   shortUrl: string | null
   expiresAt: string | null
   paidAt: string | null
@@ -48,8 +53,10 @@ function view(payment: PaymentRow, appointmentStatus: PaymentView['appointmentSt
     amount: payment.amount,
     status: payment.status,
     provider: payment.provider,
-    mode: payment.provider === 'qpay' ? paymentMode() : 'mock',
+    mode: payment.provider === 'qpay' ? paymentMode() : payment.provider === DOOR_PROVIDER ? 'door' : 'mock',
     qrText: payment.qrText,
+    qrImage: payment.qrImage,
+    links: payment.links ?? [],
     shortUrl: payment.shortUrl,
     expiresAt: payment.expiresAt?.toISOString() ?? null,
     paidAt: payment.paidAt?.toISOString() ?? null,
@@ -63,19 +70,24 @@ export async function ensureDepositInvoice(ctx: ServiceContext, paymentId: strin
   if (payment.status !== 'pending' || appointment.status !== 'awaiting_deposit' || payment.providerInvoiceId) {
     return view(payment, appointment.status)
   }
+  // The sample salon: a real invoice through Ursgal's door when it is open, else the marked simulation.
+  const door = payment.provider === 'simulated' && paymentMode() === 'mock' ? await doorInvoice(payment.amount) : null
   const provider = getPaymentProvider(ctx.db)
-  const invoice = await provider.createInvoice({
+  const invoice = door ?? (await provider.createInvoice({
     reference: `${appointment.reference}-D${payment.id.slice(0, 4)}`,
     amount: payment.amount,
     description: `Сувд урьдчилгаа ${appointment.reference}`,
     receiverCode: 'terminal',
     callbackUrl: appUrl(`/api/payments/qpay/callback?payment=${payment.id}&sig=${callbackSignature(payment.id)}`),
-  })
+  }))
   const [updated] = await ctx.db
     .update(t.payments)
     .set({
       providerInvoiceId: invoice.providerInvoiceId,
+      ...(door ? { provider: DOOR_PROVIDER } : {}),
       qrText: invoice.qrText,
+      qrImage: invoice.qrImage,
+      links: invoice.deeplinks.map(({ name, link, logo }) => ({ name, link, logo })),
       shortUrl: invoice.shortUrl,
       updatedAt: ctx.now,
     })
@@ -84,10 +96,21 @@ export async function ensureDepositInvoice(ctx: ServiceContext, paymentId: strin
   await ctx.db.insert(t.paymentRecords).values({
     paymentId: payment.id,
     event: 'invoice_created',
-    detail: { mode: provider.mode, invoiceId: invoice.providerInvoiceId },
+    detail: { mode: door ? 'door' : provider.mode, invoiceId: invoice.providerInvoiceId },
     createdAt: ctx.now,
   })
   return view(updated ?? payment, appointment.status)
+}
+
+async function askProvider(db: Database, payment: PaymentRow): Promise<ProviderCheck> {
+  const simulated = await new SimulatedQPay(db).checkInvoice(payment.providerInvoiceId!)
+  if (payment.provider === 'simulated') return simulated
+  // «Мөнгө төлөхгүйгээр үзэх» on a real invoice of the sample salon goes on as the simulation.
+  if (payment.provider === DOOR_PROVIDER)
+    return simulated.paid
+      ? simulated
+      : ((await getDoor()?.checkInvoice(payment.providerInvoiceId!, payment.amount)) ?? simulated)
+  return getPaymentProvider(db).checkInvoice(payment.providerInvoiceId!)
 }
 
 /**
@@ -101,12 +124,11 @@ export async function verifyPayment(
 ): Promise<PaymentView> {
   const { payment, appointment } = await loadPayment(ctx.db, ctx.salonId, paymentId)
   if (payment.status === 'paid' || !payment.providerInvoiceId) return view(payment, appointment.status)
-  const provider = getPaymentProvider(ctx.db)
-  const check = await provider.checkInvoice(payment.providerInvoiceId)
+  const check = await askProvider(ctx.db, payment)
   await ctx.db.insert(t.paymentRecords).values({
     paymentId: payment.id,
     event: check.paid ? 'check_paid' : 'check_unpaid',
-    detail: { source, paidAmount: check.paidAmount, mode: provider.mode },
+    detail: { source, paidAmount: check.paidAmount, mode: payment.provider },
     createdAt: ctx.now,
   })
   if (!check.paid || check.paidAmount < payment.amount) return view(payment, appointment.status)
@@ -197,7 +219,7 @@ export async function verifyPayment(
  */
 export async function simulateBankPayment(ctx: ServiceContext, paymentId: string): Promise<PaymentView> {
   const { payment } = await loadPayment(ctx.db, ctx.salonId, paymentId)
-  if (payment.provider !== 'simulated' || paymentMode() !== 'mock') {
+  if ((payment.provider !== 'simulated' && payment.provider !== DOOR_PROVIDER) || paymentMode() !== 'mock') {
     throw new ServiceError('not_simulated', 'Энэ төлбөр бодит QPay-ээр хийгдэнэ — туршилтын төлбөр ашиглах боломжгүй.')
   }
   if (payment.status !== 'pending' || !payment.providerInvoiceId) {

@@ -15,6 +15,8 @@ import {
 import { db } from '@/server/db'
 import * as t from '@/server/db/schema'
 import { dailyRevenue } from './admin-dashboard'
+import { visibleAppointments } from './visible'
+import type { SessionActor } from '@/server/auth/session'
 
 export type ReportPeriod = '30d' | 'this_month' | 'last_month' | '90d'
 
@@ -169,7 +171,9 @@ export type PaymentFilter = 'all' | 'paid' | 'pending' | 'refunded' | 'outstandi
 
 export const PAYMENTS_PAGE_SIZE = 30
 
-export async function loadPayments(salonId: string, filter: PaymentFilter, now: Date, page = 1) {
+export async function loadPayments(session: SessionActor, filter: PaymentFilter, now: Date, page = 1) {
+  const salonId = session.salonId
+  const visible = visibleAppointments(session)
   const monthStart = dayBounds(firstOfMonth(dateKeyOf(now))).start
   const rowsWhere = and(
     eq(t.payments.salonId, salonId),
@@ -220,11 +224,16 @@ export async function loadPayments(salonId: string, filter: PaymentFilter, now: 
       .from(t.payments)
       .innerJoin(t.appointments, eq(t.appointments.id, t.payments.appointmentId))
       .innerJoin(t.customers, eq(t.customers.id, t.appointments.customerId))
-      .where(rowsWhere)
+      .where(and(rowsWhere, visible))
       .orderBy(desc(t.payments.createdAt))
       .limit(PAYMENTS_PAGE_SIZE)
       .offset((page - 1) * PAYMENTS_PAGE_SIZE),
-    db.$count(t.payments, rowsWhere),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(t.payments)
+      .innerJoin(t.appointments, eq(t.appointments.id, t.payments.appointmentId))
+      .where(and(rowsWhere, visible))
+      .then((r) => r[0]?.n ?? 0),
     db.execute<{
       id: string
       reference: string
@@ -238,6 +247,7 @@ export async function loadPayments(salonId: string, filter: PaymentFilter, now: 
              coalesce((select sum(p.amount) from salon.payments p where p.appointment_id = a.id and p.status = 'paid'), 0)::int as paid
       from salon.appointments a join salon.customers c on c.id = a.customer_id
       where a.salon_id = ${salonId} and a.status in ('completed', 'confirmed') and a.starts_at < ${now}
+        ${session.isDemo ? sql`and (a.demo_visitor_hash is null or a.demo_visitor_hash = ${session.demoVisitorHash})` : sql``}
       order by a.starts_at desc limit 200`),
   ])
   return {

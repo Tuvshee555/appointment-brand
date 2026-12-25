@@ -15,16 +15,16 @@ export function DemoEntry({ enabled }: { enabled: boolean }) {
       const res = await startDemoAction({ view })
       if (res && !res.ok) setError(res.error)
     })
-  if (!enabled) return <p className="text-sm text-ink-3">Демо нэвтрэлт энэ орчинд идэвхгүй.</p>
+  if (!enabled) return <p className="text-sm text-ink-3">Жишээ админ энэ орчинд идэвхгүй.</p>
   return (
     <div className="space-y-3">
       <Button size="lg" className="w-full" onClick={() => go('owner')} disabled={pending}>
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-        Админ самбар үзэх
+        Админыг үзэх
       </Button>
       <Button variant="secondary" className="w-full" onClick={() => go('specialist')} disabled={pending}>
         <UserRound className="size-4" aria-hidden />
-        Мастерын эрхээр үзэх (Ану)
+        Мастерын дэлгэц үзэх
       </Button>
       {error ? (
         <p role="alert" className="text-sm text-rose-700">

@@ -14,17 +14,17 @@ export function Header({ phone, announcement: saved }: { phone: string; announce
   return (
     <>
       {announcement ? (
-        <div className="bg-sand text-center text-[0.75rem] text-ink-2 sm:text-[0.8rem]">
+        <div className="bg-sand text-center max-sm:hidden text-base text-ink-2 sm:text-base">
           <p className="container-page py-1.5 text-balance">{announcement}</p>
         </div>
       ) : null}
       <header className="sticky top-0 z-40 border-b border-line/80 bg-ivory/95 backdrop-blur supports-[backdrop-filter]:bg-ivory/85">
         <div className="container-page flex h-[4.5rem] items-center justify-between gap-6">
-          <Link href="/" aria-label="Сувд — нүүр хуудас" className="shrink-0">
+          <Link href="/" className="shrink-0">
             <Logo />
           </Link>
           <nav aria-label="Үндсэн цэс" className="hidden lg:block">
-            <ul className="flex items-center gap-7 text-[0.92rem] text-ink-2">
+            <ul className="flex items-center gap-7 text-base text-ink-2">
               {NAV_LINKS.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="py-2 transition-colors hover:text-cocoa-900">
@@ -38,7 +38,7 @@ export function Header({ phone, announcement: saved }: { phone: string; announce
             <a href={phoneHref(phone)} className="tabular hidden text-sm text-ink-2 hover:text-cocoa-900 xl:inline">
               {formatPhone(phone)}
             </a>
-            <ButtonLink href="/book" size="md" className="tracking-[0.08em] uppercase max-sm:hidden">
+            <ButtonLink href="/book" size="md" className="tracking-[0.08em] max-sm:hidden">
               Цаг захиалах
             </ButtonLink>
             <MobileNav phone={phone} />

@@ -3,9 +3,10 @@
 // retries; a booking is only made after the customer taps «Баталгаажуулах»; nothing is
 // sent while outbound is off; a staff reply in the Page inbox silences the assistant;
 // real Messenger conversations never reach the public demo admin.
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { createHmac } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sampleChatHashes } from '@/server/seed/demo-data'
 import * as t from '@/server/db/schema'
 import { metaVisitorHash, requestFor, suvdMetaAdapter, toMetaReply } from '@/server/meta/adapter'
 import { BOT_METADATA } from '@/server/meta/graph'
@@ -209,10 +210,10 @@ describe('human handover and privacy', () => {
     process.env.DATABASE_URL = env.url
     const { conversationDetail, listConversations } = await import('@/server/queries/admin-assistant')
     const staff = await listConversations(env.salonId, 'all', 1, 200)
-    const demo = await listConversations(env.salonId, 'all', 1, 200, { hideMeta: true })
+    const demo = await listConversations(env.salonId, 'all', 1, 200, { only: inArray(t.chatSessions.visitorHash, sampleChatHashes()) })
     expect(staff.rows.some((r) => r.s.id === s.id)).toBe(true)
     expect(demo.rows.some((r) => r.s.id === s.id)).toBe(false)
-    expect(await conversationDetail(env.salonId, s.id, { hideMeta: true })).toBeNull()
+    expect(await conversationDetail(env.salonId, s.id, { only: inArray(t.chatSessions.visitorHash, sampleChatHashes()) })).toBeNull()
   })
 })
 

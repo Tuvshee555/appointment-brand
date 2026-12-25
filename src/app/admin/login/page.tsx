@@ -1,4 +1,4 @@
-import { ArrowLeft, ShieldCheck } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/logo'
@@ -34,19 +34,14 @@ export default function AdminLoginPage() {
           {demo ? (
             <section aria-labelledby="demo-title" className="mt-8">
               <h2 id="demo-title" className="display text-4xl text-cocoa-900">
-                Демо самбар
+                Жишээ админ
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-ink-3">
-                Нууц үггүйгээр зохиомол салоны самбарыг 60 минут үзнэ. Өөрчлөлтийг сервер шалгаад хадгалахгүй — зөвхөн
-                энэ хөтчөөс үүсгэсэн туршилтын захиалгаа жинхэнээр баталгаажуулж, цуцалж чадна.
+                Нууц үггүй нээнэ. Өөрийнхөө хийсэн захиалгыг жинхэнээр өөрчилж болно.
               </p>
               <div className="mt-6">
                 <DemoEntry enabled={demo} />
               </div>
-              <p className="mt-4 flex items-start gap-2 text-xs text-ink-3">
-                <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-                Эрхийг сервер шалгадаг: товч нуух биш, хүсэлт бүрийг хянана. Бодит салоны өгөгдөлд хандах боломжгүй.
-              </p>
             </section>
           ) : null}
           <section aria-labelledby="staff-login" className={demo ? 'mt-10 border-t border-line pt-8' : 'mt-8'}>

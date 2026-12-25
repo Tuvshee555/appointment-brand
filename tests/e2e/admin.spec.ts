@@ -1,13 +1,12 @@
 import { expect, test } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('admin/login')
-  await page.getByRole('button', { name: 'Админ самбар үзэх' }).click()
-  await expect(page.getByRole('heading', { name: 'Өнөөдрийн тойм' })).toBeVisible({ timeout: 60_000 })
+  await page.goto('admin/demo')
+  await expect(page.getByRole('heading', { name: 'Өнөөдөр', exact: true })).toBeVisible({ timeout: 60_000 })
 })
 
 test('visitors can explore the demo dashboard @mobile', async ({ page }) => {
-  await expect(page.getByText('Демо самбар.')).toBeVisible()
+  await expect(page.getByText('Жишээ админ')).toBeVisible()
   await page.goto('admin/appointments')
   await expect(page.getByRole('heading', { name: 'Захиалгууд' })).toBeVisible()
   await page.goto('admin/calendar?view=week')
@@ -22,10 +21,10 @@ test('demo changes to sample bookings are validated but not saved', async ({ pag
   const request = page
     .locator('li')
     .filter({ has: page.getByRole('button', { name: 'Баталгаажуулах' }) })
-    .filter({ hasNotText: 'таны туршилт' })
+    .filter({ hasNotText: 'таны захиалга' })
     .first()
   await request.getByRole('button', { name: 'Баталгаажуулах' }).click()
-  await expect(page.getByText(/Демо горим: сервер шалгалтыг бүрэн хийсэн/).first()).toBeVisible()
+  await expect(page.getByText(/Жишээ админ тул хадгалагдаагүй/).first()).toBeVisible()
 
   // The request is still waiting after a reload.
   await page.reload()

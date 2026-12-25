@@ -8,6 +8,7 @@ import { db } from '@/server/db'
 import * as t from '@/server/db/schema'
 import type { SessionActor } from '@/server/auth/session'
 import { loadSalonConfig, loadSpecialDays } from '@/server/services/salon'
+import { visibleAppointments } from './visible'
 
 export interface CalendarAppointment {
   id: string
@@ -69,6 +70,7 @@ export async function loadCalendar(
           .where(
             and(
               eq(t.appointments.salonId, salonId),
+              visibleAppointments(session),
               inArray(t.appointments.staffId, ids),
               gte(t.appointments.startsAt, start),
               lt(t.appointments.startsAt, end),

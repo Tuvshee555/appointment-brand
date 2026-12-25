@@ -6,11 +6,12 @@ import type { CalendarDay } from '@/lib/availability/engine'
 import { minutesToTime } from '@/lib/datetime'
 import { bookingLookupSchema } from '@/lib/validation/booking'
 import { dateKey, minuteOfDay, optionalText } from '@/lib/validation/common'
+import { TEST_PHONE } from '@/lib/test-shop'
 import * as t from '@/server/db/schema'
 import { ServiceError, type ServiceContext } from '@/server/context'
 import { ensureDepositInvoice, simulateBankPayment, verifyPayment, type PaymentView } from '@/server/payments/service'
 import { authorizeBooking, grantLookup } from '@/server/queries/customer-booking'
-import { publicContext } from '@/server/request'
+import { publicContext, visitorHash } from '@/server/request'
 import { enforceRateLimit, LIMITS } from '@/server/security/rate-limit'
 import { dayAvailability, monthAvailability, prepareSelection } from '@/server/services/availability'
 import { rescheduleAppointment, transitionAppointment } from '@/server/services/booking'
@@ -40,12 +41,14 @@ export async function lookupBookingAction(input: unknown): Promise<ActionResult<
     const ctx = await publicContext()
     await enforceRateLimit(ctx.db, LIMITS.lookup, ctx.ipHash)
     const [row] = await ctx.db
-      .select({ phone: t.customers.phone })
+      .select({ phone: t.customers.phone, visitor: t.appointments.demoVisitorHash })
       .from(t.appointments)
       .innerJoin(t.customers, eq(t.customers.id, t.appointments.customerId))
       .where(and(eq(t.appointments.salonId, ctx.salonId), eq(t.appointments.reference, reference)))
     // Same message for "no such booking" and "wrong phone": no enumeration.
-    if (!row || row.phone !== phone)
+    // The test phone number belongs to everyone who tries the site, so it proves nothing by itself.
+    const shared = phone === TEST_PHONE && row?.visitor !== (await visitorHash({ create: false }))
+    if (!row || row.phone !== phone || shared)
       throw new ServiceError('not_found', 'Захиалгын дугаар эсвэл утасны дугаар таарсангүй.')
     await grantLookup(reference)
     return { ok: true, data: { reference } }

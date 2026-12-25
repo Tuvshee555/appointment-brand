@@ -90,9 +90,9 @@ export default async function AssistantOverviewPage() {
             <Channel
               name="Ажилтанд мэдэгдэл"
               tone={o.telegram && !o.demoMode ? 'success' : 'muted'}
-              status={o.demoMode ? 'Демо: бүртгэлд' : o.telegram ? 'Telegram' : 'Тохируулаагүй'}
+              status={o.demoMode ? 'Бүртгэлд' : o.telegram ? 'Telegram' : 'Тохируулаагүй'}
             >
-              Хүн хэрэгтэй үед мэдэгдэл үүсгэнэ. Демо горимд гадагш илгээхгүй.
+              Хүн хэрэгтэй үед мэдэгдэл үүсгэнэ. Жишээ админд гадагш илгээхгүй.
             </Channel>
             <Channel name="SMS" tone="muted" status="Холбоогүй">
               Монголын SMS үйлчилгээний гэрээ шаардлагатай.

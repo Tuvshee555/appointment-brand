@@ -17,8 +17,7 @@ export default async function ServicesPage() {
         <p className="eyebrow">Үйлчилгээ</p>
         <h1 className="display mt-3 text-5xl text-cocoa-900 sm:text-6xl">Үйлчилгээ, үнэ</h1>
         <p className="mt-4 max-w-2xl text-[1.04rem] leading-relaxed text-ink-3">
-          {catalog.services.length} үйлчилгээ, {catalog.addons.length} нэмэлт сонголт. Үнэ, хугацаа нь салоны системээс
-          шууд харагдах тул захиалах үед ч яг ийм байна. Бүх үнэ жишээ (зохиомол).
+          Туршилтын үнээр захиалаад үзээрэй. Дарж зурсан нь үндсэн үнэ.
         </p>
       </header>
       <Suspense fallback={<div className="h-96" aria-hidden />}>

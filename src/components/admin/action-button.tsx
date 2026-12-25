@@ -33,7 +33,7 @@ export function FeedbackLine({ feedback }: { feedback: Feedback }) {
 
 export function feedbackFrom<T>(res: ActionResult<T>, okText: string): Feedback {
   if (!res.ok) return { kind: 'error', text: res.error }
-  if (res.simulated) return { kind: 'simulated', text: res.message ?? 'Демо: хадгалагдаагүй.' }
+  if (res.simulated) return { kind: 'simulated', text: res.message ?? 'Жишээ админ тул хадгалагдаагүй.' }
   return { kind: 'ok', text: res.message ?? okText }
 }
 

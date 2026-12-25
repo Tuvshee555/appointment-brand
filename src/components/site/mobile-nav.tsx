@@ -95,7 +95,7 @@ export function MobileNav({ phone }: { phone: string }) {
             <Link
               href="/book"
               onClick={close}
-              className="flex h-13 items-center justify-center rounded-xs bg-cocoa-800 text-sm font-medium tracking-[0.08em] text-ivory uppercase"
+              className="flex h-13 items-center justify-center rounded-xs bg-cocoa-800 text-sm font-medium text-ivory"
             >
               Цаг захиалах
             </Link>

@@ -118,7 +118,7 @@ export function AdminSidebar({
       <p className="text-sm text-ivory">{user.name}</p>
       <p className="text-xs text-cocoa-300">
         {user.roleName}
-        {user.isDemo ? ' · демо' : ''}
+        {user.isDemo ? '' : ''}
       </p>
       <form action={logoutAction} className="mt-3">
         <button type="submit" className="inline-flex items-center gap-2 text-xs text-cocoa-200 hover:text-ivory">
@@ -151,7 +151,7 @@ export function AdminSidebar({
 
       {/* Mobile */}
       <div className="sticky top-0 z-30 flex items-center justify-between bg-cocoa-900 px-4 py-3 lg:hidden">
-        <Link href="/admin" aria-label="Самбар">
+        <Link href="/admin">
           <Logo tone="light" compact />
         </Link>
         <button

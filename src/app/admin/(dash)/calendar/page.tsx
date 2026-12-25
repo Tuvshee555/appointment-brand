@@ -35,12 +35,12 @@ const BLOCK_STYLE: Record<string, string> = {
   confirmed: 'bg-porcelain border-l-4',
   pending: 'bg-sky-50 border-l-4 border-dashed',
   awaiting_deposit: 'bg-amber-50 border-l-4 border-dashed',
-  completed: 'bg-cocoa-50 border-l-4 opacity-80',
+  completed: 'bg-cocoa-50 border-l-4',
   no_show: 'bg-rose-50 border-l-4',
-  cancelled: 'bg-sand border-l-4 line-through opacity-60',
-  rejected: 'bg-sand border-l-4 line-through opacity-60',
-  expired: 'bg-sand border-l-4 line-through opacity-60',
-  rescheduled: 'bg-sand border-l-4 line-through opacity-60',
+  cancelled: 'bg-sand border-l-4 line-through opacity-80',
+  rejected: 'bg-sand border-l-4 line-through opacity-80',
+  expired: 'bg-sand border-l-4 line-through opacity-80',
+  rescheduled: 'bg-sand border-l-4 line-through opacity-80',
 }
 
 function href(params: { view: View; date: DateKey; staff: string | null; cancelled: boolean }) {
@@ -71,7 +71,7 @@ function Block({
     <Link
       href={`/admin/appointments/${a.id}`}
       className={cn(
-        'absolute overflow-hidden rounded-xs border border-line px-2 py-1 text-[0.72rem] leading-tight shadow-sm hover:z-10 hover:shadow-soft',
+        'absolute overflow-hidden rounded-xs border border-line px-2 py-1 text-[0.8125rem] leading-tight shadow-sm hover:z-10 hover:shadow-soft',
         BLOCK_STYLE[a.status],
       )}
       style={{
@@ -88,7 +88,7 @@ function Block({
       </span>
       <span className="block truncate text-ink-2">{a.customerName}</span>
       {height > 52 ? <span className="block truncate text-ink-3">{a.services}</span> : null}
-      {height > 70 ? <span className="block text-[0.65rem] text-ink-3">{STATUS_SHORT[a.status]}</span> : null}
+      {height > 70 ? <span className="block text-[0.8125rem] text-ink-3">{STATUS_SHORT[a.status]}</span> : null}
     </Link>
   )
 }
@@ -271,7 +271,7 @@ export default async function CalendarPage({
                 {hours.map((h) => (
                   <div
                     key={h}
-                    className="tabular relative text-right text-[0.68rem] text-ink-3"
+                    className="tabular relative text-right text-[0.8125rem] text-ink-3"
                     style={{ height: h === axisEnd ? 0 : 60 * ppm }}
                   >
                     <span className="absolute -top-2 right-2">{minutesToTime(h)}</span>
@@ -329,7 +329,7 @@ export default async function CalendarPage({
                       {brks.map((b) => (
                         <div
                           key={b.id}
-                          className="absolute inset-x-0 flex items-center justify-center bg-[repeating-linear-gradient(135deg,var(--color-sand)_0_6px,transparent_6px_12px)] text-[0.65rem] text-ink-3"
+                          className="absolute inset-x-0 flex items-center justify-center bg-[repeating-linear-gradient(135deg,var(--color-sand)_0_6px,transparent_6px_12px)] text-[0.8125rem] text-ink-3"
                           style={{ top: (b.startsAt - axisStart) * ppm, height: (b.endsAt - b.startsAt) * ppm }}
                         >
                           {b.label}
@@ -341,7 +341,7 @@ export default async function CalendarPage({
                         return to > from ? (
                           <div
                             key={o.id}
-                            className="absolute inset-x-0 flex items-start justify-center bg-rose-50/90 pt-2 text-[0.7rem] text-rose-700"
+                            className="absolute inset-x-0 flex items-start justify-center bg-rose-50/90 pt-2 text-[0.8125rem] text-rose-700"
                             style={{ top: (from - axisStart) * ppm, height: (to - from) * ppm }}
                           >
                             Чөлөө{o.note ? ` · ${o.note}` : ''}
@@ -375,7 +375,7 @@ export default async function CalendarPage({
               {hours.map((h) => (
                 <div
                   key={h}
-                  className="tabular relative text-right text-[0.65rem] text-ink-3"
+                  className="tabular relative text-right text-[0.8125rem] text-ink-3"
                   style={{ height: h === axisEnd ? 0 : 60 * ppm }}
                 >
                   <span className="absolute -top-2 right-1.5">{minutesToTime(h)}</span>
@@ -464,15 +464,15 @@ export default async function CalendarPage({
                     </span>
                     <span className="text-ink-3">{d.hours ? (items.length ? `${items.length}` : '') : 'Амарна'}</span>
                   </Link>
-                  {d.special ? <p className="mt-0.5 truncate text-[0.62rem] text-blush-700">{d.special}</p> : null}
+                  {d.special ? <p className="mt-0.5 truncate text-[0.8125rem] text-blush-700">{d.special}</p> : null}
                   <ul className="mt-1 space-y-0.5">
                     {items.slice(0, 3).map((a) => (
                       <li key={a.id}>
                         <Link
                           href={`/admin/appointments/${a.id}`}
                           className={cn(
-                            'block truncate rounded-[3px] border-l-2 bg-porcelain px-1 text-[0.66rem] hover:bg-sand',
-                            a.status === 'cancelled' && 'line-through opacity-60',
+                            'block truncate rounded-[3px] border-l-2 bg-porcelain px-1 text-[0.8125rem] hover:bg-sand',
+                            a.status === 'cancelled' && 'line-through opacity-80',
                           )}
                           style={{ borderLeftColor: colorOf.get(a.staffId) }}
                         >
@@ -481,7 +481,7 @@ export default async function CalendarPage({
                       </li>
                     ))}
                     {items.length > 3 ? (
-                      <li className="px-1 text-[0.66rem] text-ink-3">+{items.length - 3} бусад</li>
+                      <li className="px-1 text-[0.8125rem] text-ink-3">+{items.length - 3} бусад</li>
                     ) : null}
                   </ul>
                 </div>

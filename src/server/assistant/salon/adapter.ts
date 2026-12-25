@@ -190,7 +190,7 @@ export function createSalonPort(ctx: ServiceContext, opts: PortOptions): SalonPo
         id: k.id,
         topic: k.topic,
         question: k.question,
-        answer: k.answer,
+        answer: k.answer.replace(' (Зохиомол демо салоны мэдээлэл.)', ''),
         keywords: k.keywords
           .split(',')
           .map((w) => w.trim())

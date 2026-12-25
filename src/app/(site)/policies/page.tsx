@@ -46,12 +46,12 @@ export default async function PoliciesPage() {
       body: [
         'Захиалгад зөвхөн нэр, утас, (сонгосон бол) и-мэйл, таны бичсэн тэмдэглэлийг ашиглана. Мэдээллийг зөвхөн салоны ажилтан харна.',
         'IP хаягийг хадгалдаггүй — хүсэлтийн хязгаарт зөвхөн нэг талын хэш ашиглана.',
-        'Энэ демо сайт дээр бодит хувийн мэдээлэл бүү оруулна уу. Демо өгөгдөл өдөр бүр шинэчлэгддэг.',
+        'Энэ бол жишээ сайт. Жишээ захиалгууд өдөр бүр шинэчлэгддэг.',
       ],
     },
     {
-      title: 'Демо',
-      body: [PORTFOLIO.note, 'QPay төлбөр симуляц горимд ажиллана — мөнгө шилжихгүй. SMS, мессеж гадагш илгээгдэхгүй.'],
+      title: 'Жишээ сайт',
+      body: [PORTFOLIO.note, 'Бодит цаг товлогдохгүй. SMS, мессеж гадагш илгээгдэхгүй.'],
     },
   ]
   return (
@@ -62,7 +62,7 @@ export default async function PoliciesPage() {
         {sections.map((s) => (
           <section key={s.title}>
             <h2 className="font-display text-2xl text-cocoa-900">{s.title}</h2>
-            <div className="mt-3 space-y-3 text-[0.98rem] leading-relaxed text-ink-2">
+            <div className="mt-3 space-y-3 text-base leading-relaxed text-ink-2">
               {s.body.map((p) => (
                 <p key={p}>{p}</p>
               ))}

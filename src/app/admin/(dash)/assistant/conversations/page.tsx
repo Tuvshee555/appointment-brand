@@ -17,6 +17,7 @@ import {
   STATUS_LABELS_CHAT,
   type ConversationFilter,
 } from '@/server/queries/admin-assistant'
+import { visibleChats } from '@/server/queries/visible'
 
 export const metadata = { title: 'Харилцан яриа · AI туслах' }
 
@@ -42,11 +43,12 @@ export default async function ConversationsPage({
   const filter: ConversationFilter = sp.filter && sp.filter in FILTERS ? (sp.filter as ConversationFilter) : 'all'
   const page = Math.max(1, Math.floor(Number(sp.page)) || 1)
   // The public demo role never sees real Messenger/Instagram conversations.
+  const only = await visibleChats(session)
   const { rows, total } = await listConversations(session.salonId, filter, page, PAGE_SIZE, {
-    hideMeta: session.isDemo,
+    only,
   })
   const selectedId = sp.session ?? rows[0]?.s.id
-  const detail = selectedId ? await conversationDetail(session.salonId, selectedId, { hideMeta: session.isDemo }) : null
+  const detail = selectedId ? await conversationDetail(session.salonId, selectedId, { only }) : null
   const contacts = !session.isDemo && session.permissions.includes('customers.contact')
   const canReply = session.permissions.includes('assistant.reply')
   const href = (f: ConversationFilter, p = 1, s?: string) =>

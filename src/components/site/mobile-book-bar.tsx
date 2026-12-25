@@ -13,7 +13,7 @@ export function MobileBookBar() {
       <Link
         href="/book"
         // Room at the right for the chat button, which sits in this bar on phones.
-        className="mr-15 flex h-12 items-center justify-center gap-2 rounded-xs bg-cocoa-800 text-sm font-medium tracking-[0.08em] text-ivory uppercase active:bg-cocoa-900"
+        className="mr-15 flex h-12 items-center justify-center gap-2 rounded-xs bg-cocoa-800 text-sm font-medium text-ivory active:bg-cocoa-900"
       >
         <CalendarDays className="size-4" aria-hidden />
         Цаг захиалах

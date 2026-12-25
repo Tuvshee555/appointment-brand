@@ -1,3 +1,5 @@
+import { sha256Hex } from '@/server/security/crypto'
+
 // Fictional people and phrases for the demo. Names are invented; phone
 // numbers use the 5000 prefix that no Mongolian operator issues, and e-mail
 // addresses use the reserved `.example` domain, so none of them reaches a
@@ -120,3 +122,7 @@ export const DEMO_CHATS: {
     ],
   },
 ]
+
+/** The stored visitor hash of the n-th sample conversation. */
+export const sampleChatHash = (index: number) => sha256Hex(`demo-chat-${index}`)
+export const sampleChatHashes = () => DEMO_CHATS.map((_, i) => sampleChatHash(i))

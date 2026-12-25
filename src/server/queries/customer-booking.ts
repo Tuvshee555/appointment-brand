@@ -10,6 +10,7 @@ import { db } from '@/server/db'
 import * as t from '@/server/db/schema'
 import { hmac, sha256Hex, verifyHmac } from '@/server/security/crypto'
 import { resolveSalonId } from '@/server/services/salon'
+import { visitorHash } from '@/server/request'
 
 const LOOKUP_COOKIE = 'sv_lookup'
 const LOOKUP_TTL_MS = 2 * 60 * 60 * 1000
@@ -44,7 +45,7 @@ export type BookingAccess = { reference: string; token?: string | null }
 export async function authorizeBooking(access: BookingAccess): Promise<{ id: string; salonId: string } | null> {
   const salonId = await resolveSalonId(db)
   const [appt] = await db
-    .select({ id: t.appointments.id, manageTokenHash: t.appointments.manageTokenHash })
+    .select({ id: t.appointments.id, manageTokenHash: t.appointments.manageTokenHash, visitor: t.appointments.demoVisitorHash })
     .from(t.appointments)
     .where(and(eq(t.appointments.salonId, salonId), eq(t.appointments.reference, access.reference)))
   if (!appt) return null
@@ -52,6 +53,9 @@ export async function authorizeBooking(access: BookingAccess): Promise<{ id: str
     return { id: appt.id, salonId }
   const jar = await cookies()
   if (readLookup(jar.get(LOOKUP_COOKIE)?.value).includes(access.reference)) return { id: appt.id, salonId }
+  // The browser that made a sample booking opens it without the link.
+  const visitor = await visitorHash({ create: false })
+  if (visitor && appt.visitor === visitor) return { id: appt.id, salonId }
   return null
 }
 
@@ -195,4 +199,21 @@ export async function loadCustomerBooking(
     isDemo: a.isDemo,
     ownDemoBooking: Boolean(demoVisitorHash && a.demoVisitorHash === demoVisitorHash),
   }
+}
+
+/** Bookings this browser made in the sample salon, newest first (reference and time only). */
+export async function ownSampleBookings(limit = 5) {
+  const visitor = await visitorHash({ create: false })
+  if (!visitor) return []
+  return db
+    .select({
+      reference: t.appointments.reference,
+      status: t.appointments.status,
+      startsAt: t.appointments.startsAt,
+      total: t.appointments.totalPrice,
+    })
+    .from(t.appointments)
+    .where(eq(t.appointments.demoVisitorHash, visitor))
+    .orderBy(desc(t.appointments.createdAt))
+    .limit(limit)
 }

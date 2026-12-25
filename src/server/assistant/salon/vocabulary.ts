@@ -56,7 +56,7 @@ export const GENERIC_TERMS: {
   {
     key: 'pedicure',
     label: 'Педикюр',
-    phrases: ['педикюр', 'pedicure', 'хөлийн хумс'],
+    phrases: ['педикюр', 'pedicure', 'хөлийн хумс', 'хөлний хумс', 'хөлний арчилгаа', 'хөлийн арчилгаа'],
     slugs: ['basic-pedicure', 'gel-pedicure', 'premium-pedicure'],
     canonical: 'basic-pedicure',
   },
@@ -121,6 +121,10 @@ export const GENERIC_TERMS: {
 
 /** Beauty services Сувд does not offer: answered honestly, never matched to a nail service. */
 export const OUTSIDE_PHRASES = [
+  'үс засдаг',
+  'үс тайрах',
+  'массаж',
+  'massage',
   'сормос',
   'сормос сунгалт',
   'eyelash',

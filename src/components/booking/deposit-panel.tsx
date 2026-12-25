@@ -1,46 +1,28 @@
 'use client'
 
-import { Loader2, ShieldCheck } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState, useTransition } from 'react'
-import { Button } from '@/components/ui/button'
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { formatMoney } from '@/lib/money'
+import { SAMPLE_LINE, SAMPLE_PAYMENT_LINE } from '@/lib/test-shop'
 import { checkPaymentAction, simulatePaymentAction, startPaymentAction } from '@/server/actions/customer-booking'
 import type { PaymentView } from '@/server/payments/service'
 
-/** A decorative, deliberately non-scannable QR illustration for the simulation. */
-function FakeQr() {
-  const cells: boolean[] = []
-  let x = 7
-  for (let i = 0; i < 21 * 21; i++) {
-    x = (x * 1103515245 + 12345) % 2147483648
-    cells.push(x % 3 === 0)
-  }
-  const finder = (r: number, c: number) => (r < 7 && c < 7) || (r < 7 && c > 13) || (r > 13 && c < 7)
-  return (
-    <svg viewBox="0 0 21 21" className="size-44 opacity-80" aria-hidden>
-      <rect width="21" height="21" fill="#fcfaf6" />
-      {cells.map((on, i) => {
-        const r = Math.floor(i / 21)
-        const c = i % 21
-        if (finder(r, c)) return null
-        return on ? <rect key={i} x={c} y={r} width="1" height="1" fill="#33251e" /> : null
-      })}
-      {[
-        [0, 0],
-        [0, 14],
-        [14, 0],
-      ].map(([r, c]) => (
-        <g key={`${r}-${c}`}>
-          <rect x={c} y={r} width="7" height="7" fill="#33251e" />
-          <rect x={c + 1} y={r + 1} width="5" height="5" fill="#fcfaf6" />
-          <rect x={c + 2} y={r + 2} width="3" height="3" fill="#33251e" />
-        </g>
-      ))}
-      <line x1="0" y1="21" x2="21" y2="0" stroke="#a3473a" strokeWidth="0.6" />
-    </svg>
-  )
-}
+const POLL_MS = 4_000
+const POLL_FOR_MS = 10 * 60_000
+
+// The banks a QPay invoice lists for paying on a phone. In the sample, choosing one stands in
+// for that bank's app confirming the payment. Plain letters, not the banks' logos.
+const SAMPLE_BANKS = [
+  { name: 'Хаан банк', mark: 'Х', color: '#0b6b52' },
+  { name: 'Голомт банк', mark: 'Г', color: '#1f4e8c' },
+  { name: 'ХХБ', mark: 'ХХ', color: '#24417a' },
+  { name: 'Төрийн банк', mark: 'Т', color: '#a33a2c' },
+  { name: 'Хас банк', mark: 'ХА', color: '#8a5a12' },
+  { name: 'MonPay', mark: 'M', color: '#5b3a86' },
+]
+const bankClass =
+  'flex min-h-16 items-center gap-3 rounded-xs border border-line-strong bg-white px-3 py-2 text-left text-base leading-tight font-medium text-ink transition-colors hover:border-cocoa-700 disabled:opacity-60'
 
 function useCountdown(until: string | null) {
   const [left, setLeft] = useState<number | null>(null)
@@ -54,6 +36,7 @@ function useCountdown(until: string | null) {
   return left
 }
 
+/** The pay step: a real QPay invoice while Ursgal's door is open, otherwise the marked sample. */
 export function DepositPanel({
   reference,
   token,
@@ -68,8 +51,17 @@ export function DepositPanel({
   const router = useRouter()
   const [payment, setPayment] = useState<PaymentView | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [bank, setBank] = useState<string | null>(null)
   const [pending, start] = useTransition()
+  const [waiting, setWaiting] = useState(true)
+  const busy = useRef(false)
   const left = useCountdown(holdExpiresAt)
+  const real = payment !== null && payment.mode !== 'mock'
+
+  const done = useCallback(
+    () => router.replace(`/booking/${reference}?${new URLSearchParams({ ...(token ? { t: token } : {}), paid: '1' })}`),
+    [router, reference, token],
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -83,88 +75,151 @@ export function DepositPanel({
     }
   }, [reference, token])
 
-  const run = (fn: typeof simulatePaymentAction) =>
+  // A real invoice: ask the server every 4 seconds; the browser never decides that it is paid.
+  useEffect(() => {
+    if (!real || !waiting) return
+    const until = Date.now() + POLL_FOR_MS
+    const check = async () => {
+      if (busy.current || document.visibilityState !== 'visible') return
+      if (Date.now() > until) return setWaiting(false)
+      busy.current = true
+      try {
+        const res = await checkPaymentAction({ reference, token })
+        if (res.ok && res.data.status === 'paid') done()
+      } catch {
+        // Offline for a moment: the next tick asks again.
+      } finally {
+        busy.current = false
+      }
+    }
+    const timer = setInterval(check, POLL_MS)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [real, waiting, reference, token, done])
+
+  const goOn = () =>
     start(async () => {
       setError(null)
-      const res = await fn({ reference, token })
-      if (!res.ok) {
-        setError(res.error)
-        return
-      }
-      setPayment(res.data)
-      if (res.data.status === 'paid') router.refresh()
-      else setError('Төлбөр хараахан баталгаажаагүй байна. Төлсний дараа дахин шалгана уу.')
+      const res = await simulatePaymentAction({ reference, token })
+      if (res.ok && res.data.status === 'paid') done()
+      else setError(res.ok ? 'Төлбөр хараахан ороогүй байна.' : res.error)
     })
 
   const expired = left !== null && left <= 0
-  const minutes = left !== null ? Math.floor(left / 60000) : null
-  const seconds = left !== null ? Math.floor((left % 60000) / 1000) : null
+  const clock = left !== null ? `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}` : null
 
   return (
-    <section aria-labelledby="deposit-title" className="surface p-5 sm:p-6">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-        <div className="flex flex-col items-center gap-2 rounded-xs border border-line bg-porcelain p-3">
-          {payment?.mode === 'mock' || !payment ? (
-            <FakeQr />
-          ) : payment.qrText ? (
-            <p className="max-w-44 text-center text-xs break-all text-ink-3">QPay QR</p>
-          ) : null}
-          <span className="text-[0.68rem] text-ink-3">
-            {payment?.mode === 'mock' || !payment ? 'Туршилтын QR — уншуулах боломжгүй' : 'QPay'}
-          </span>
+    <section aria-labelledby="deposit-title" className="surface p-5 sm:p-8">
+      <h2 id="deposit-title" className="font-display text-3xl text-cocoa-900">
+        Урьдчилгаа <span className="tabular whitespace-nowrap">{formatMoney(amount)}</span>
+      </h2>
+      {clock && !expired ? (
+        <p className="mt-1 text-base text-ink-3">
+          Цаг тань <span className="tabular font-medium text-ink">{clock}</span> минут хадгалагдана.
+        </p>
+      ) : null}
+
+      {!payment && !error ? (
+        <div className="mt-6 grid grid-cols-2 gap-2.5" aria-hidden>
+          {SAMPLE_BANKS.map((b) => (
+            <span key={b.name} className="h-16 animate-pulse rounded-xs bg-sand" />
+          ))}
         </div>
-        <div className="flex-1 space-y-3">
-          <h2 id="deposit-title" className="font-display text-2xl text-cocoa-900">
-            Урьдчилгаа {formatMoney(amount)}
-          </h2>
-          {payment?.mode === 'mock' || !payment ? (
-            <p className="rounded-xs bg-amber-50 px-3 py-2 text-sm text-amber-700">
-              Энэ бол симуляц: QPay-тэй холбогдохгүй, мөнгө шилжихгүй. «Туршилтын төлбөр хийх» товч нь таны банкны
-              аппаар төлсөнтэй адил төлбөрийн систем талд бүртгэл үүсгэж, сервер түүнийг шалгаж баталгаажуулна.
+      ) : null}
+
+      {payment && expired ? (
+        <p className="mt-5 text-base text-rose-700">Хугацаа дууссан. Шинээр цаг сонгоод захиалаарай.</p>
+      ) : null}
+
+      {payment && !expired && !real ? (
+        <div className="mt-5 space-y-4">
+          <p className="rounded-xs bg-sky-50 px-4 py-3 text-base font-medium text-sky-700">{SAMPLE_PAYMENT_LINE}</p>
+          <p className="text-base text-ink-2">Банкаа сонгоод төлнө үү.</p>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {SAMPLE_BANKS.map((b) => (
+              <button
+                key={b.name}
+                type="button"
+                disabled={pending}
+                className={bankClass}
+                onClick={() => {
+                  setBank(b.name)
+                  goOn()
+                }}
+              >
+                <span
+                  className="grid size-10 shrink-0 place-items-center rounded-xs text-[15px] text-white"
+                  style={{ backgroundColor: b.color }}
+                  aria-hidden
+                >
+                  {pending && bank === b.name ? <Loader2 className="size-5 animate-spin" /> : b.mark}
+                </span>
+                {b.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {payment && !expired && real ? (
+        <div className="mt-5 space-y-5">
+          <p className="rounded-xs bg-amber-50 px-4 py-3 text-base leading-relaxed text-amber-700">
+            <strong className="font-semibold">Жинхэнэ QPay төлбөр:</strong> таны данснаас {formatMoney(amount)} гарна.
+            Туршилт тул цаг товлогдохгүй, мөнгийг буцаахгүй.
+          </p>
+          {payment.links.length ? (
+            <ul className="grid grid-cols-2 gap-2.5 lg:hidden">
+              {payment.links.map((b) => (
+                <li key={b.link}>
+                  <a href={b.link} className={bankClass}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- bank logos come from QPay, already small. */}
+                    {b.logo ? <img src={b.logo} alt="" width={40} height={40} loading="lazy" className="size-10 shrink-0 object-contain" /> : null}
+                    {b.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {payment.qrImage ? (
+            <div className={payment.links.length ? 'hidden text-center lg:block' : 'text-center'}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- QPay returns the QR as base64. */}
+              <img src={`data:image/png;base64,${payment.qrImage}`} alt="QPay QR код" className="mx-auto w-56" />
+              <p className="mt-2 text-base text-ink-3">Банкны аппаараа уншуулна уу</p>
+            </div>
+          ) : null}
+          {waiting ? (
+            <p className="text-center text-base text-ink-3" role="status">
+              Төлбөр ормогц энэ хуудас өөрөө шилжинэ.
             </p>
           ) : (
-            <p className="text-sm text-ink-2">QPay-ээр төлсний дараа «Төлбөр шалгах» товчийг дарна уу.</p>
+            <button
+              type="button"
+              onClick={() => setWaiting(true)}
+              className="min-h-12 w-full rounded-xs border border-cocoa-800 px-4 text-base font-medium"
+            >
+              Төлбөр орсныг шалгах
+            </button>
           )}
-          {!expired && left !== null ? (
-            <p className="text-sm text-ink-2" aria-live="polite">
-              Цаг тань{' '}
-              <span className="tabular font-medium">
-                {minutes}:{String(seconds).padStart(2, '0')}
-              </span>{' '}
-              минут хадгалагдана.
-            </p>
-          ) : expired ? (
-            <p className="text-sm text-rose-700">Хадгалах хугацаа дууссан. Хуудсаа шинэчилж төлөвөө шалгана уу.</p>
-          ) : null}
-          {error ? (
-            <p role="alert" className="text-sm text-rose-700">
-              {error}
-            </p>
-          ) : null}
-          <div className="flex flex-wrap gap-3 pt-1">
-            {payment?.mode === 'mock' ? (
-              <Button
-                onClick={() => run(simulatePaymentAction)}
-                disabled={pending || expired || payment?.status !== 'pending'}
-              >
-                {pending ? (
-                  <Loader2 className="size-4 animate-spin" aria-hidden />
-                ) : (
-                  <ShieldCheck className="size-4" aria-hidden />
-                )}
-                Туршилтын төлбөр хийх
-              </Button>
-            ) : null}
-            <Button variant="secondary" onClick={() => run(checkPaymentAction)} disabled={pending || !payment}>
-              Төлбөр шалгах
-            </Button>
-          </div>
-          <p className="text-xs text-ink-3">
-            QPay-ийн гүйлгээний шимтгэлийг QPay тооцдог; Ursgal Digital-ын холболтын үйлчилгээний төлбөр тусдаа бөгөөд
-            үйлчлүүлэгчээс авахгүй.
-          </p>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={goOn}
+            className="min-h-12 w-full text-base text-ink-3 underline underline-offset-4 hover:text-ink disabled:opacity-60"
+          >
+            {pending ? 'Нээж байна…' : 'Мөнгө төлөхгүйгээр үзэх'}
+          </button>
         </div>
-      </div>
+      ) : null}
+
+      {error ? (
+        <p role="alert" className="mt-4 text-base text-rose-700">
+          {error}
+        </p>
+      ) : null}
+      <p className="mt-6 border-t border-line pt-4 text-base text-ink-3">{SAMPLE_LINE}</p>
     </section>
   )
 }

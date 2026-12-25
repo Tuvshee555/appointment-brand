@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn'
 import { minutesToTime } from '@/lib/datetime'
 
 export const inputClass =
-  'block w-full rounded-xs border border-line-strong bg-porcelain px-3.5 py-2.5 text-[0.95rem] text-ink placeholder:text-ink-3/70 transition-colors focus:border-cocoa-600 focus:outline-none focus:ring-2 focus:ring-cocoa-600/15 disabled:bg-sand aria-[invalid=true]:border-rose-600'
+  'block w-full rounded-xs border border-line-strong bg-porcelain px-3.5 py-3 text-base text-ink placeholder:text-ink-3/70 transition-colors focus:border-cocoa-600 focus:outline-none focus:ring-2 focus:ring-cocoa-600/15 disabled:bg-sand aria-[invalid=true]:border-rose-600'
 
 export function Field({
   label,

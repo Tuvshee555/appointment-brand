@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, Check, Clock, Info, Loader2, Plus, Sparkles, UserRound, Users } from 'lucide-react'
+import { ArrowLeft, Check, Clock, Info, Loader2, Plus, UserRound, Users } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { StaffAvatar } from '@/components/catalog/staff-card'
@@ -30,6 +30,7 @@ import {
 import { formatMoney } from '@/lib/money'
 import { normalizePhone } from '@/lib/phone'
 import { cn } from '@/lib/cn'
+import { SAMPLE_LINE, TEST_PERSON, TEST_PERSON_LINE, TEST_PRICE_LABEL } from '@/lib/test-shop'
 import {
   createBookingAction,
   dayAvailabilityAction,
@@ -63,7 +64,16 @@ interface Alternative {
   startsAt: string
 }
 
-export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rules: PublicSalon['rules'] }) {
+export function BookingWizard({
+  catalog,
+  rules,
+  sample,
+}: {
+  catalog: PublicCatalog
+  rules: PublicSalon['rules']
+  /** The sample salon: test person filled in, and the sample said once before paying. */
+  sample: boolean
+}) {
   const router = useRouter()
   const params = useSearchParams()
   const serviceBySlug = useMemo(() => new Map(catalog.services.map((s) => [s.slug, s])), [catalog])
@@ -81,7 +91,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
     prefillService ? [{ serviceId: prefillService.id, addonIds: [] }] : [],
   )
   const [staffId, setStaffId] = useState<string | null | undefined>(
-    () => prefillStaff?.id ?? (prefillService && prefillDate ? null : undefined),
+    () => prefillStaff?.id ?? (sample || (prefillService && prefillDate) ? null : undefined),
   )
   const [date, setDate] = useState<string | null>(prefillService && prefillDate ? prefillDate : null)
   const [slot, setSlot] = useState<PublicSlot | null>(null)
@@ -89,7 +99,14 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
   const [step, setStep] = useState<Step>(() =>
     prefillService && prefillDate ? 'time' : prefillService ? (prefillStaff ? 'date' : 'staff') : 'services',
   )
-  const [customer, setCustomer] = useState<Customer>({ name: '', phone: '', email: '', note: '', preferences: '' })
+  const [customer, setCustomer] = useState<Customer>({
+    // The sample salon books in the name of a test person: nothing has to be typed.
+    name: sample ? TEST_PERSON.name : '',
+    phone: sample ? TEST_PERSON.phone : '',
+    email: '',
+    note: '',
+    preferences: '',
+  })
   const [customerErrors, setCustomerErrors] = useState<Partial<Record<keyof Customer, string>>>({})
   const [category, setCategory] = useState<string | null>(prefillService?.categorySlug ?? null)
   const [onlyStaffServices, setOnlyStaffServices] = useState(Boolean(prefillStaff && !prefillService))
@@ -145,6 +162,15 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
     }
   }, [items, catalog, rules])
   const quote = quoteState.quote
+  const normalPriceOf = (l: Quote['lines'][number]) => {
+    const service = catalog.services.find((x) => x.id === l.serviceId)
+    return service?.normalPrice ?? null
+  }
+  const normalTotal = quote?.lines.reduce(
+    (sum, l) =>
+      sum + (normalPriceOf(l) ?? l.price) + l.addons.reduce((x, a) => x + (addonById.get(a.addonId)?.normalPrice ?? a.price), 0),
+    0,
+  )
   // Loading is derived: data is cleared whenever its inputs change.
   const loading = step === 'date' ? days === null : step === 'time' ? slots === null : false
 
@@ -249,12 +275,6 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
     return Object.keys(errs).length === 0
   }
 
-  const fillDemoCustomer = () => {
-    const n = Math.floor(Math.random() * 900) + 100
-    setCustomer((c) => ({ ...c, name: 'Туршилтын Үйлчлүүлэгч', phone: `5000${String(n).padStart(4, '0')}`, email: '' }))
-    setCustomerErrors({})
-  }
-
   const submit = () => {
     if (!quote || !date || !slot || staffId === undefined) return
     setError(null)
@@ -305,13 +325,15 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
   // ---- Status the customer should expect (mirrors the server policy)
   const expectedStatus = quote
     ? quote.deposit > 0
-      ? `Урьдчилгаа ${formatMoney(quote.deposit)} төлбөрийн системээр баталгаажсаны дараа цаг баталгаажна. Төлөхөд ${rules.holdMinutes} минут цаг хадгалагдана.`
+      ? `Одоо ${formatMoney(quote.deposit)} урьдчилгаа төлөхөд цаг баталгаажна. Төлөх хүртэл ${rules.holdMinutes} минут цаг хадгална.`
       : rules.confirmationMode === 'manual'
         ? 'Захиалгын хүсэлт бүртгэгдэж, салон баталгаажуулах хүртэл цаг тань хадгалагдана.'
         : 'Захиалга шууд баталгаажна.'
     : ''
 
-  const stepIndex = STEPS.findIndex((s) => s.key === step)
+  // The test person is already filled in, so the details step only opens from «Засах».
+  const steps = sample ? STEPS.filter((s) => s.key !== 'details') : STEPS
+  const stepIndex = steps.findIndex((s) => s.key === (sample && step === 'details' ? 'review' : step))
   const canContinue: Record<Step, boolean> = {
     services: Boolean(quote),
     staff:
@@ -324,11 +346,11 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
   }
   const next = () => {
     if (step === 'details' && !validateCustomer()) return
-    const n = STEPS[stepIndex + 1]
+    const n = sample && step === 'details' ? steps[stepIndex] : steps[stepIndex + 1]
     if (n) goto(n.key)
   }
   const back = () => {
-    const p = STEPS[stepIndex - 1]
+    const p = steps[stepIndex - 1]
     if (p) goto(p.key)
   }
 
@@ -348,18 +370,18 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
         {/* Progress */}
         <div className="sm:hidden" aria-hidden>
           <p className="text-sm text-ink-3">
-            Алхам {stepIndex + 1}/{STEPS.length} · <span className="text-cocoa-900">{STEPS[stepIndex].label}</span>
+            Алхам {stepIndex + 1}/{steps.length} · <span className="text-cocoa-900">{steps[stepIndex].label}</span>
           </p>
           <div className="mt-2 h-1 rounded-full bg-sand">
             <div
               className="h-1 rounded-full bg-cocoa-700 transition-all"
-              style={{ width: `${((stepIndex + 1) / STEPS.length) * 100}%` }}
+              style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }}
             />
           </div>
         </div>
         <nav aria-label="Захиалгын алхам" className="hidden sm:block">
           <ol className="flex min-w-max items-center gap-2 text-sm">
-            {STEPS.map((s, i) => (
+            {steps.map((s, i) => (
               <li key={s.key} className="flex items-center gap-2">
                 <span
                   aria-current={s.key === step ? 'step' : undefined}
@@ -370,7 +392,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                 >
                   <span
                     className={cn(
-                      'flex size-5 items-center justify-center rounded-full text-[0.7rem]',
+                      'flex size-5 items-center justify-center rounded-full text-base',
                       s.key === step
                         ? 'bg-ivory text-cocoa-900'
                         : i < stepIndex
@@ -382,7 +404,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                   </span>
                   {s.label}
                 </span>
-                {i < STEPS.length - 1 ? <span className="h-px w-4 bg-line-strong" aria-hidden /> : null}
+                {i < steps.length - 1 ? <span className="h-px w-4 bg-line-strong" aria-hidden /> : null}
               </li>
             ))}
           </ol>
@@ -420,8 +442,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
           {step === 'services' && (
             <div className="mt-6">
               <p className="text-sm text-ink-3">
-                Хамгийн ихдээ {rules.maxServicesPerBooking} үйлчилгээ хослуулна. Нэмэлт сонголтын үнэ, хугацаа нийлбэрт
-                шууд нэмэгдэнэ.
+                Нэгийг дарж сонгоно. {rules.maxServicesPerBooking} хүртэл үйлчилгээг хамт захиалж болно.
               </p>
               {prefillStaff ? (
                 <label className="mt-4 flex items-center gap-2 text-sm text-ink-2">
@@ -478,15 +499,16 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block font-medium text-cocoa-900">{s.name}</span>
-                          <span className="mt-0.5 line-clamp-2 block text-[0.83rem] text-ink-3">
+                          <span className="mt-0.5 line-clamp-2 block text-base text-ink-3">
                             {s.shortDescription}
                           </span>
-                          <span className="mt-1.5 flex items-center gap-3 text-[0.83rem]">
-                            <span className="inline-flex items-center gap-1 text-ink-3">
+                          <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-base">
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap text-ink-3">
                               <Clock className="size-3.5" aria-hidden /> {formatDuration(s.durationMinutes)}
                             </span>
                             <Money
                               amount={s.price}
+                              normal={s.normalPrice}
                               from={s.priceType === 'from'}
                               className="font-medium text-cocoa-900"
                             />
@@ -504,7 +526,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                       </button>
                       {selected && s.addonIds.length ? (
                         <div className="border-t border-line bg-ivory/60 px-4 py-3">
-                          <p className="text-xs font-medium tracking-wide text-ink-3 uppercase">Нэмэлт сонголт</p>
+                          <p className="text-xs font-medium text-ink-3">Нэмэлт сонголт</p>
                           <div className="mt-2 flex flex-wrap gap-2">
                             {s.addonIds.map((id) => {
                               const a = addonById.get(id)!
@@ -516,7 +538,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                                   aria-pressed={on}
                                   onClick={() => toggleAddon(s.id, id)}
                                   className={cn(
-                                    'rounded-full border px-3 py-1.5 text-[0.8rem]',
+                                    'rounded-full border px-3 py-1.5 text-base',
                                     on
                                       ? 'border-cocoa-800 bg-cocoa-50 text-cocoa-900'
                                       : 'border-line-strong text-ink-2 hover:border-cocoa-600',
@@ -556,7 +578,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                 </div>
               ) : (
                 <>
-                  <p className="text-sm text-ink-3">Зөвхөн сонгосон бүх үйлчилгээг хийдэг мастерууд харагдаж байна.</p>
+                  <p className="text-sm text-ink-3">Мастераа сонгох эсвэл «Аль ч мастер» хэвээр үлдээнэ.</p>
                   {prefillStaff && !eligibleStaff.some((s) => s.id === prefillStaff.id) ? (
                     <p className="mt-3 rounded-xs bg-amber-50 px-3 py-2 text-sm text-amber-700">
                       {prefillStaff.displayName} мастер эдгээр үйлчилгээг бүгдийг нь хийдэггүй тул өөр мастер сонгоно
@@ -574,13 +596,13 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                           staffId === null && 'border-cocoa-700 ring-1 ring-cocoa-700',
                         )}
                       >
-                        <span className="flex size-14 items-center justify-center rounded-full bg-blush-100 text-blush-700">
+                        <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-blush-100 text-blush-700">
                           <Users className="size-6" aria-hidden />
                         </span>
                         <span>
                           <span className="block font-medium text-cocoa-900">Аль ч мастер</span>
-                          <span className="block text-[0.83rem] text-ink-3">
-                            Хамгийн олон сул цаг. Систем тухайн цагт сул мастерыг оноона.
+                          <span className="block text-base text-ink-3">
+                            Сул цаг хамгийн олон.
                           </span>
                         </span>
                       </button>
@@ -599,7 +621,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                           <StaffAvatar staff={s} size={56} />
                           <span className="min-w-0">
                             <span className="block font-medium text-cocoa-900">{s.displayName}</span>
-                            <span className="block text-[0.83rem] text-ink-3">{s.title}</span>
+                            <span className="block text-base text-ink-3">{s.title}</span>
                             <span className="mt-1 block truncate text-xs text-ink-3">{s.specialties.join(' · ')}</span>
                           </span>
                         </button>
@@ -615,9 +637,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
           {step === 'date' && (
             <div className="mt-6">
               <p className="mb-5 text-sm text-ink-3">
-                Сул цаг нь {chosenStaff ? `${chosenStaff.displayName} мастерын` : 'мастеруудын'} ажлын хуваарь,
-                завсарлага, амралт, одоо байгаа захиалгаас бодогдоно. Ойрын {rules.maxAdvanceDays} хоногийн цаг
-                нээлттэй.
+                Цагаан нүдтэй өдрүүд сул. Нэгийг нь дарна уу.
               </p>
               <MonthCalendar
                 month={month}
@@ -657,7 +677,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
           {/* ---- Step 4: time */}
           {step === 'time' && date && (
             <div className="mt-6">
-              <p className="text-[0.95rem] text-ink-2">
+              <p className="text-base text-ink-2">
                 {formatDateKey(date)}
                 {diffDays(date, today) === 0 ? ' · өнөөдөр' : diffDays(date, today) === 1 ? ' · маргааш' : ''}
                 {quote ? ` · ${formatDuration(quote.durationMinutes)}` : ''}
@@ -694,7 +714,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                     .filter((g) => g.list.length)
                     .map((g) => (
                       <fieldset key={g.label}>
-                        <legend className="text-xs font-medium tracking-wide text-ink-3 uppercase">{g.label}</legend>
+                        <legend className="text-xs font-medium text-ink-3">{g.label}</legend>
                         <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
                           {g.list.map((s) => (
                             <button
@@ -703,7 +723,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                               aria-pressed={slot?.start === s.start}
                               onClick={() => setSlot(s)}
                               className={cn(
-                                'tabular h-12 rounded-xs border text-[0.98rem] transition-colors',
+                                'tabular h-12 rounded-xs border text-base transition-colors',
                                 slot?.start === s.start
                                   ? 'border-cocoa-800 bg-cocoa-800 text-ivory'
                                   : 'border-line-strong bg-porcelain text-cocoa-900 hover:border-cocoa-700',
@@ -719,7 +739,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                     <p className="rounded-xs bg-sage-50 px-4 py-3 text-sm text-sage-700">
                       {minutesToTime(slot.start)}–{minutesToTime(slot.start + quote.durationMinutes)} ·{' '}
                       {staffId === null
-                        ? `${slot.staffIds.length} мастер сул — систем оноона`
+                        ? `${slot.staffIds.length} мастер сул байна`
                         : `${chosenStaff?.displayName} мастер`}
                     </p>
                   ) : null}
@@ -738,16 +758,9 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
               }}
               noValidate
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xs bg-blush-50 px-4 py-3 text-sm text-blush-700">
-                <span>Туршиж байна уу? Бодит мэдээлэл оруулах шаардлагагүй.</span>
-                <button
-                  type="button"
-                  onClick={fillDemoCustomer}
-                  className="inline-flex items-center gap-1.5 font-medium underline underline-offset-4"
-                >
-                  <Sparkles className="size-4" aria-hidden /> Жишээ мэдээлэл бөглөх
-                </button>
-              </div>
+              {sample ? (
+                <p className="rounded-xs bg-blush-50 px-4 py-3 text-base text-blush-700">{TEST_PERSON_LINE}</p>
+              ) : null}
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field label="Нэр" htmlFor="c-name" error={customerErrors.name}>
                   <Input
@@ -815,13 +828,6 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
           {/* ---- Step 6: review */}
           {step === 'review' && quote && date && slot && (
             <div className="mt-6 space-y-6">
-              <p role="note" className="flex gap-2 rounded-xs bg-blush-50 px-4 py-3 text-sm text-blush-700">
-                <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>
-                  <strong className="font-medium">Жишээ захиалга.</strong> Сувд бол Ursgal Digital-ын хийсэн жишээ
-                  сайт: бодит цаг товлогдохгүй, SMS, Messenger мэдэгдэл илгээгдэхгүй, бодит төлбөр авахгүй.
-                </span>
-              </p>
               <div className="surface divide-y divide-line">
                 <ReviewRow label="Үйлчилгээ" onEdit={() => goto('services')}>
                   <ul className="space-y-1.5">
@@ -831,7 +837,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                           <span>
                             {l.name} <span className="text-ink-3">· {formatDuration(l.durationMinutes)}</span>
                           </span>
-                          <Money amount={l.price} from={l.priceType === 'from'} />
+                          <Money amount={l.price} normal={normalPriceOf(l)} from={l.priceType === 'from'} />
                         </div>
                         {l.addons.map((a) => (
                           <div key={a.addonId} className="flex justify-between gap-4 pl-4 text-sm text-ink-3">
@@ -848,22 +854,35 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                 <ReviewRow label="Мастер" onEdit={() => goto('staff')}>
                   <span className="inline-flex items-center gap-2">
                     <UserRound className="size-4 text-ink-3" aria-hidden />
-                    {staffId === null ? 'Аль ч мастер (систем тухайн цагт сул мастерыг оноох)' : chosenStaff?.name}
+                    {staffId === null ? 'Аль ч мастер' : chosenStaff?.name}
                   </span>
                 </ReviewRow>
                 <ReviewRow label="Өдөр, цаг" onEdit={() => goto('date')}>
-                  {formatDateKey(date)} · {minutesToTime(slot.start)}–
-                  {minutesToTime(slot.start + quote.durationMinutes)} ({formatDuration(quote.durationMinutes)})
+                  {formatDateKey(date)}
+                  <span className="block">
+                    {minutesToTime(slot.start)}–{minutesToTime(slot.start + quote.durationMinutes)} (
+                    {formatDuration(quote.durationMinutes)})
+                  </span>
                 </ReviewRow>
                 <ReviewRow label="Холбоо барих" onEdit={() => goto('details')}>
-                  {customer.name}, {customer.phone}
+                  {customer.name}, <span className="whitespace-nowrap">{customer.phone}</span>
                   {customer.email ? `, ${customer.email}` : ''}
+                  {sample && customer.name === TEST_PERSON.name ? (
+                    <span className="mt-1 block text-base text-ink-3">
+                      Туршилтын хүн бэлэн бөглөсөн. Өөрийнхөө нэрийг бичиж болно.
+                    </span>
+                  ) : null}
                   {customer.note ? <span className="mt-1 block text-sm text-ink-3">«{customer.note}»</span> : null}
                 </ReviewRow>
                 <div className="space-y-1.5 px-5 py-4">
                   <div className="flex justify-between font-medium text-cocoa-900">
-                    <span>Нийт үнэ</span>
-                    <Money amount={quote.total} from={quote.hasFromPrice} />
+                    <span>
+                      Нийт үнэ
+                      {normalTotal && normalTotal > quote.total ? (
+                        <span className="ml-2 font-normal text-blush-700">{TEST_PRICE_LABEL}</span>
+                      ) : null}
+                    </span>
+                    <Money amount={quote.total} normal={normalTotal} from={quote.hasFromPrice} />
                   </div>
                   {quote.deposit > 0 ? (
                     <div className="flex justify-between text-sm text-ink-2">
@@ -897,12 +916,16 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
                   </div>
                 </div>
               ) : null}
-              <p className="text-xs text-ink-3">
-                «Захиалах» дармагц энэ цаг сул хэвээр эсэхийг дахин шалгаад захиална. Цуцлах бол:{' '}
-                {quote.deposit > 0
-                  ? `${rules.cancellationNoticeHours} цагаас өмнө цуцалбал урьдчилгаа бүтэн буцна.`
-                  : `${rules.cancellationNoticeHours} цагаас өмнө төлбөргүй цуцална.`}
-              </p>
+              {sample ? (
+                <p className="text-base text-ink-2">{SAMPLE_LINE}</p>
+              ) : (
+                <p className="text-sm text-ink-3">
+                  «Захиалах» дармагц энэ цаг сул хэвээр эсэхийг дахин шалгана. Цуцлах бол:{' '}
+                  {quote.deposit > 0
+                    ? `${rules.cancellationNoticeHours} цагаас өмнө цуцалбал урьдчилгаа бүтэн буцна.`
+                    : `${rules.cancellationNoticeHours} цагаас өмнө төлбөргүй цуцална.`}
+                </p>
+              )}
             </div>
           )}
 
@@ -911,7 +934,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
             {step === 'review' ? (
               <Button size="lg" onClick={submit} disabled={submitting || !slot}>
                 {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-                Захиалах
+                {quote?.deposit ? 'Захиалаад төлөх' : 'Захиалах'}
               </Button>
             ) : (
               <Button size="lg" onClick={next} disabled={!canContinue[step]}>
@@ -956,7 +979,7 @@ export function BookingWizard({ catalog, rules }: { catalog: PublicCatalog; rule
           {step === 'review' ? (
             <Button onClick={submit} disabled={submitting || !slot} className="h-12">
               {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-              Захиалах
+              {quote?.deposit ? 'Захиалаад төлөх' : 'Захиалах'}
             </Button>
           ) : (
             <Button onClick={next} disabled={!canContinue[step]} className="h-12">
@@ -973,8 +996,8 @@ function ReviewRow({ label, onEdit, children }: { label: string; onEdit: () => v
   return (
     <div className="flex gap-4 px-5 py-4">
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium tracking-wide text-ink-3 uppercase">{label}</p>
-        <div className="mt-1.5 text-[0.95rem] text-ink">{children}</div>
+        <p className="text-xs font-medium text-ink-3">{label}</p>
+        <div className="mt-1.5 text-base text-ink">{children}</div>
       </div>
       <button
         type="button"

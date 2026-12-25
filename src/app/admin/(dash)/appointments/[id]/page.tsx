@@ -87,8 +87,8 @@ export default async function AppointmentDetailPage({ params }: { params: Promis
           <p className="eyebrow flex items-center gap-2">
             {a.reference} {a.isDemo ? <DemoTag /> : null}
             {detail.ownDemoBooking ? (
-              <span className="rounded-xs bg-sage-50 px-1.5 py-0.5 text-[0.68rem] tracking-normal text-sage-700 normal-case">
-                таны туршилт — жинхэнээр өөрчилнө
+              <span className="rounded-xs bg-sage-50 px-1.5 py-0.5 text-sm tracking-normal text-sage-700 normal-case">
+                Таны захиалга
               </span>
             ) : null}
           </p>
@@ -203,8 +203,8 @@ export default async function AppointmentDetailPage({ params }: { params: Promis
                       </p>
                       <p className="text-xs text-ink-3">
                         {p.provider === 'simulated'
-                          ? 'Туршилтын QPay (симуляц)'
-                          : p.provider === 'qpay'
+                          ? 'Жишээ төлбөр'
+                          : p.provider === 'qpay' || p.provider === 'ursgal'
                             ? 'QPay'
                             : 'Ажилтан бүртгэсэн'}
                         {p.verifiedBy === 'provider_check'

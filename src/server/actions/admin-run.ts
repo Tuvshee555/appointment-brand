@@ -31,7 +31,7 @@ class DryRun extends Error {
 }
 
 export const DEMO_SIMULATED_MESSAGE =
-  'Демо горим: сервер шалгалтыг бүрэн хийсэн ч зохиомол өгөгдлийг өөрчлөөгүй. Зөвхөн өөрийн үүсгэсэн туршилтын захиалгыг жинхэнээр өөрчилнө.'
+  'Жишээ админ тул хадгалагдаагүй. Өөрийнхөө хийсэн захиалгыг жинхэнээр өөрчилж болно.'
 
 export interface RunOptions {
   /** Lets a demo visitor really change this appointment if they created it. */
@@ -67,7 +67,7 @@ export async function runAdminAction<T>(
       if (opts.ownAppointmentId && (await isOwnDemoAppointment(ctx, opts.ownAppointmentId))) {
         const data = await fn(ctx)
         refresh()
-        return { ok: true, data, message: 'Таны үүсгэсэн туршилтын захиалга шинэчлэгдлээ.' }
+        return { ok: true, data, message: 'Таны захиалга өөрчлөгдлөө.' }
       }
       try {
         await ctx.db.transaction(async (tx) => {

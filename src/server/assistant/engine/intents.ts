@@ -53,7 +53,7 @@ const CANCEL = /(?:цуцл|цуцал|болиулах|cancel)/u
 const POLICY_QUESTION =
   /(?:бол\s+(?:яах|яадаг|юу\s+болох)|нөхцөл|бодлого|дүрэм|буцаах\s+уу|буцаадаг|буцаах\s+юм|буцаагдах|policy|what\s+if|if\s+i\s+cancel|refund)/u
 const RESCHEDULE =
-  /(?:өөрчл|өөрчил|солих|солиул|сольж|хойшлуул|урагшлуул|шилжүүлэх|шилжүүлмээр|reschedul|change\s+(?:my|the)\s+(?:time|appointment|booking|date)|move\s+(?:my|the)\s+(?:appointment|booking)|another\s+(?:time|day))/u
+  /(?:өөр\s+(?:өдөр|цаг)\S*\s+(?:болго|тавь|тавих)|өөрчл|өөрчил|солих|солиул|сольж|хойшлуул|урагшлуул|шилжүүлэх|шилжүүлмээр|reschedul|change\s+(?:my|the)\s+(?:time|appointment|booking|date)|move\s+(?:my|the)\s+(?:appointment|booking)|another\s+(?:time|day))/u
 const STATUS =
   /(?:миний\s+захиалга|захиалга(?:а|аа)?\s+(?:хэзээ|хэдэн|ямар|шалга|харах|байгаа)|захиалсан\s+цаг|захиалгын\s+(?:төлөв|мэдээлэл)|цагаа\s+(?:мартчих|мартсан|шалга)|my\s+(?:booking|appointment)|when\s+is\s+my|check\s+my\s+(?:booking|appointment))/u
 const BOOK =

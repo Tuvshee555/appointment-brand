@@ -104,7 +104,7 @@ export default async function SettingsPage() {
               <dt className="text-ink-3">QPay</dt>
               <dd>
                 {qpay === 'mock'
-                  ? 'Симуляц (демо) — бодит төлбөр авахгүй'
+                  ? 'Жишээ төлбөр'
                   : qpay === 'sandbox'
                     ? 'QPay sandbox (туршилт)'
                     : 'QPay production'}
@@ -112,7 +112,7 @@ export default async function SettingsPage() {
               <dt className="text-ink-3">Мэдэгдэл</dt>
               <dd>
                 {process.env.DEMO_MODE === 'true'
-                  ? 'Демо: зөвхөн бүртгэлд хадгална, гадагш илгээхгүй'
+                  ? 'Зөвхөн бүртгэлд хадгална, гадагш илгээхгүй'
                   : process.env.TELEGRAM_BOT_TOKEN
                     ? 'Telegram (ажилтан)'
                     : 'Суваг тохируулаагүй'}
@@ -125,7 +125,7 @@ export default async function SettingsPage() {
         <RulesForm data={data} />
       </Card>
       {session.permissions.includes('demo.reset') && salon.isDemo && process.env.DEMO_MODE === 'true' ? (
-        <Card title="Демо өгөгдөл" className="mt-6">
+        <Card title="Жишээ өгөгдөл" className="mt-6">
           <p className="mb-4 max-w-2xl text-sm text-ink-2">
             Жишээ харилцагч, захиалга, төлбөр, мэдэгдлийг устгаж, өнөөдрийн огноонд тааруулан шинээр үүсгэнэ. Зөвхөн
             «жишээ» гэж тэмдэглэсэн мөрүүдэд нөлөөлнө; үйлчилгээ, үнэ, ажилтны тохиргоо хэвээр үлдэнэ.
@@ -134,10 +134,10 @@ export default async function SettingsPage() {
             action={resetDemoAction}
             variant="danger"
             size="md"
-            confirm="Демо өгөгдлийг устгаад шинээр үүсгэх үү?"
-            okText="Демо өгөгдөл шинэчлэгдлээ."
+            confirm="Жишээ өгөгдлийг устгаад шинээр үүсгэх үү?"
+            okText="Жишээ өгөгдөл шинэчлэгдлээ."
           >
-            Демо өгөгдлийг шинэчлэх
+            Жишээ өгөгдлийг шинэчлэх
           </ActionButton>
         </Card>
       ) : null}

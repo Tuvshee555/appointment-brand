@@ -13,7 +13,8 @@ import Link from 'next/link'
 import { ServiceCard } from '@/components/catalog/service-card'
 import { StaffCard } from '@/components/catalog/staff-card'
 import { hoursLines } from '@/components/site/footer'
-import { ButtonLink } from '@/components/ui/button'
+import { buttonClass, ButtonLink } from '@/components/ui/button'
+import { adminDemoHref } from '@/lib/admin-link'
 import { Money } from '@/components/ui/money'
 import { Photo } from '@/components/ui/photo'
 import { SectionHeading } from '@/components/ui/section-heading'
@@ -30,7 +31,7 @@ export function Differentiators() {
     {
       icon: Timer,
       title: 'Бодит сул цаг',
-      text: 'Хуанли мастер бүрийн хуваарьтай шууд холбоотой — давхар захиалга гарахгүй.',
+      text: 'Мастер бүрийн сул цаг шууд харагдана, давхар захиалга гарахгүй.',
     },
     { icon: Gem, title: 'Нэг удаад нэг хүн', text: 'Мастер таныг яаралгүй, бүрэн анхааралтай үйлчилнэ.' },
     { icon: Leaf, title: 'Тодорхой үнэ', text: 'Үнэ, үргэлжлэх хугацаа, урьдчилгааг захиалахаас өмнө харна.' },
@@ -124,7 +125,7 @@ export function PriceList({ catalog }: { catalog: PublicCatalog }) {
         id="prices-title"
         eyebrow="Үнийн жагсаалт"
         title="Үнэ, хугацаа"
-        lead="«-өөс» гэсэн үнэ дизайны нарийн түвшнээс хамаарч салонд тохирно. Үнийг эзэмшигч админ самбараас өөрөө өөрчилнө."
+        lead="Туршилтын үнээр захиалаад үзээрэй. Хажууд нь үндсэн үнэ."
       />
       <div className="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-2">
         {catalog.categories.map((c) => (
@@ -136,13 +137,14 @@ export function PriceList({ catalog }: { catalog: PublicCatalog }) {
                 .map((s) => (
                   <li key={s.id}>
                     <Link href={`/book?service=${s.slug}`} className="group flex items-baseline gap-3 py-3.5">
-                      <span className="text-[0.98rem] text-ink group-hover:text-cocoa-700">{s.name}</span>
+                      <span className="text-base text-ink group-hover:text-cocoa-700">{s.name}</span>
                       <span className="leader" aria-hidden />
                       <span className="shrink-0 text-xs text-ink-3">{formatDuration(s.durationMinutes)}</span>
                       <Money
                         amount={s.price}
+                        normal={s.normalPrice}
                         from={s.priceType === 'from'}
-                        className="w-28 shrink-0 text-right font-medium text-cocoa-900"
+                        className="shrink-0 text-right font-medium text-cocoa-900"
                       />
                     </Link>
                   </li>
@@ -158,11 +160,11 @@ export function PriceList({ catalog }: { catalog: PublicCatalog }) {
           <ul className="mt-4 divide-y divide-line border-t border-line">
             {catalog.addons.map((a) => (
               <li key={a.id} className="flex items-baseline gap-3 py-3.5">
-                <span className="text-[0.98rem] text-ink">{a.name}</span>
+                <span className="text-base text-ink">{a.name}</span>
                 <span className="leader" aria-hidden />
                 <span className="shrink-0 text-xs text-ink-3">+{formatDuration(a.durationMinutes)}</span>
-                <span className="w-28 shrink-0 text-right font-medium text-cocoa-900">
-                  +<Money amount={a.price} from={a.priceType === 'from'} />
+                <span className="shrink-0 text-right font-medium text-cocoa-900">
+                  +<Money amount={a.price} normal={a.normalPrice} from={a.priceType === 'from'} />
                 </span>
               </li>
             ))}
@@ -238,7 +240,7 @@ export function Gallery() {
                 sizes="(min-width: 1024px) 24vw, (min-width: 768px) 32vw, 50vw"
                 className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
               />
-              <span className="absolute bottom-2 left-2 rounded-xs bg-ivory/90 px-2 py-1 text-[0.72rem] text-cocoa-800 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+              <span className="absolute bottom-2 left-2 rounded-xs bg-ivory/90 px-2 py-1 text-base text-cocoa-800 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                 {g.caption}
               </span>
             </li>
@@ -355,7 +357,7 @@ export function Faq({ salon, catalog }: { salon: PublicSalon; catalog: PublicCat
     },
     {
       q: 'Ямар төлбөрийн хэрэгсэл авдаг вэ?',
-      a: 'Карт, бэлэн мөнгө, QPay. Онлайн урьдчилгааг QPay-ээр төлнө. Энэ демод төлбөр бодитоор хийгдэхгүй — туршилтын төлбөр ашиглана.',
+      a: 'Карт, бэлэн мөнгө, QPay. Онлайн урьдчилгааг QPay-ээр төлнө.',
     },
     {
       q: 'Чатбот надад цаг захиалж өгч чадах уу?',
@@ -370,7 +372,7 @@ export function Faq({ salon, catalog }: { salon: PublicSalon; catalog: PublicCat
             id="faq-title"
             eyebrow="Түгээмэл асуулт"
             title="Асуулт, хариулт"
-            lead="Хариултгүй асуулт байвал баруун доод буланд байгаа туслахаас асуугаарай."
+            lead="Өөр асуулт байвал чатботоос асуугаарай."
           />
         </div>
         <div className="divide-y divide-line-strong/60 border-y border-line-strong/60">
@@ -385,7 +387,7 @@ export function Faq({ salon, catalog }: { salon: PublicSalon; catalog: PublicCat
                   +
                 </span>
               </summary>
-              <p className="mt-3 max-w-2xl text-[0.95rem] leading-relaxed text-ink-2">{item.a}</p>
+              <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-2">{item.a}</p>
             </details>
           ))}
         </div>
@@ -419,7 +421,7 @@ function MapPlaceholder() {
           <span className="size-2.5 rounded-full border-2 border-ivory bg-cocoa-900" />
         </div>
       </div>
-      <p className="absolute right-3 bottom-3 rounded-xs bg-ivory/90 px-2 py-1 text-[0.7rem] text-ink-3">
+      <p className="absolute right-3 bottom-3 rounded-xs bg-ivory/90 px-2 py-1 text-base text-ink-3">
         Байршлын жишээ
       </p>
     </div>
@@ -485,7 +487,7 @@ export function Location({ salon }: { salon: PublicSalon }) {
               </a>
             </li>
             <li className="flex items-center gap-1.5">
-              <MessageCircle className="size-4" aria-hidden /> Чат туслах — баруун доод буланд
+              <MessageCircle className="size-4" aria-hidden /> Чатбот баруун доод буланд
             </li>
           </ul>
         </div>
@@ -503,19 +505,17 @@ export function DemoAdminCta() {
             <Sparkles className="size-3.5" aria-hidden /> {PORTFOLIO.agency} · жишээ сайт
           </p>
           <h2 id="demo-title" className="display mt-3 text-[2rem] text-cocoa-900 sm:text-[2.6rem]">
-            Салоны эзэн бол — удирдлагын самбарыг үзээрэй
+            Салоны эзэн ингэж харна
           </h2>
-          <p className="mt-4 max-w-2xl text-[0.98rem] leading-relaxed text-ink-3">
-            Энэ хуудсаар хийсэн захиалга таны хөтөч дээр хадгалагдаад зогсохгүй, салоны өгөгдлийн санд бичигдэж,
-            самбарын хуанли, захиалгын жагсаалтад шууд харагдана. Самбар зохиомол өгөгдөлтэй, уншихад зориулагдсан: та
-            зөвхөн өөрийн үүсгэсэн туршилтын захиалгыг баталгаажуулж, цуцалж чадна.
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-3">
+            Энд хийсэн захиалга админ дээр шууд орж ирнэ. Цаг захиалаад, админаа нээгээд үзээрэй.
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
-          <ButtonLink href="/admin" size="lg">
-            <LayoutDashboard className="size-4" aria-hidden />
-            Админ самбар үзэх
-          </ButtonLink>
+          <a href={adminDemoHref()} className={buttonClass('primary', 'lg')}>
+            <LayoutDashboard className="size-5" aria-hidden />
+            Админыг үзэх
+          </a>
           <a
             href={PORTFOLIO.orderUrl}
             target="_blank"

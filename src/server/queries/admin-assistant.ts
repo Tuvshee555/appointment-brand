@@ -1,7 +1,7 @@
 // Read models for the admin «AI туслах» section: overview, conversations, knowledge, analytics,
 // activity and problems. Test-chat sessions are kept out of the statistics.
 import 'server-only'
-import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, sql, type SQL } from 'drizzle-orm'
 import { addDays, dateKeyOf, dayBounds } from '@/lib/datetime'
 import { MODEL_OPTIONS, providerConfigured, resolveModel } from '@/server/assistant/engine/model'
 import { loadAssistantSettings } from '@/server/assistant/settings'
@@ -110,19 +110,17 @@ export async function assistantOverview(salonId: string, now: Date) {
 
 export type ConversationFilter = 'all' | 'attention' | 'staff' | 'booked' | 'test'
 
-/** Real Messenger/Instagram conversations (visitor hash "mt:…") are never shown to the public demo role. */
-const metaHidden = (hide: boolean) => (hide ? sql`${t.chatSessions.visitorHash} not like 'mt:%'` : undefined)
 
 export async function listConversations(
   salonId: string,
   filter: ConversationFilter,
   page: number,
   pageSize: number,
-  opts: { hideMeta?: boolean } = {},
+  opts: { only?: SQL } = {},
 ) {
   const where = and(
     eq(t.chatSessions.salonId, salonId),
-    metaHidden(opts.hideMeta ?? false),
+    opts.only,
     filter === 'test' ? eq(t.chatSessions.isTest, true) : eq(t.chatSessions.isTest, false),
     filter === 'attention' ? eq(t.chatSessions.status, 'handoff') : undefined,
     filter === 'staff' ? eq(t.chatSessions.status, 'staff') : undefined,
@@ -145,14 +143,14 @@ export async function listConversations(
   return { rows, total }
 }
 
-export async function conversationDetail(salonId: string, sessionId: string, opts: { hideMeta?: boolean } = {}) {
+export async function conversationDetail(salonId: string, sessionId: string, opts: { only?: SQL } = {}) {
   const [row] = await db
     .select({ s: t.chatSessions, reference: t.appointments.reference, assignee: t.adminUsers.name })
     .from(t.chatSessions)
     .leftJoin(t.appointments, eq(t.appointments.id, t.chatSessions.appointmentId))
     .leftJoin(t.adminUsers, eq(t.adminUsers.id, t.chatSessions.assignedAdminId))
     .where(
-      and(eq(t.chatSessions.id, sessionId), eq(t.chatSessions.salonId, salonId), metaHidden(opts.hideMeta ?? false)),
+      and(eq(t.chatSessions.id, sessionId), eq(t.chatSessions.salonId, salonId), opts.only),
     )
   if (!row) return null
   const [messages, events] = await Promise.all([
@@ -317,13 +315,15 @@ export async function assistantActivity(salonId: string, page: number, pageSize:
   return { events, total, audits }
 }
 
-export async function assistantProblems(salonId: string, now: Date, days: number) {
+/** `only`: the conversations the viewer may read (queries/visible.ts); problems of others stay out. */
+export async function assistantProblems(salonId: string, now: Date, days: number, only?: SQL) {
   const since = new Date(now.getTime() - days * 24 * 3_600_000)
   const where = and(
     eq(t.assistantEvents.salonId, salonId),
     eq(t.assistantEvents.isTest, false),
     inArray(t.assistantEvents.level, ['warning', 'error']),
     gte(t.assistantEvents.createdAt, since),
+    only ? sql`${t.assistantEvents.sessionId} in (select id from salon.chat_sessions where ${only})` : undefined,
   )
   const [byKind, latest] = await Promise.all([
     db

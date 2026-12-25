@@ -19,11 +19,17 @@ import * as t from '@/server/db/schema'
 import { randomToken, sha256Hex } from '@/server/security/crypto'
 import { loadBookingCatalog } from '@/server/services/catalog'
 import { depositPolicy, loadSalonConfig, loadSpecialDays } from '@/server/services/salon'
-import { CANCEL_TEXTS, CUSTOMER_NOTES, DEMO_CHATS, DEMO_CUSTOMERS, demoPhone } from './demo-data'
+import { CANCEL_TEXTS, CUSTOMER_NOTES, DEMO_CHATS, DEMO_CUSTOMERS, demoPhone, sampleChatHash } from './demo-data'
+import { SETTINGS_DEFAULTS } from './catalog-data'
 import { createRng } from './rng'
 
 const OLD_GEL_PRICE = 60_000
 const PRICE_CHANGE_DAYS_AGO = 20
+const HISTORY_DEPOSIT = {
+  depositMode: SETTINGS_DEFAULTS.depositMode,
+  depositFixedAmount: SETTINGS_DEFAULTS.depositFixedAmount,
+  depositMinTotal: SETTINGS_DEFAULTS.depositMinTotal,
+}
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
@@ -106,7 +112,7 @@ export async function seedDemo(
   const rng = createRng(20261101)
   const today = dateKeyOf(now)
   const config = await loadSalonConfig(db, salonId)
-  const catalog = await loadBookingCatalog(db, salonId)
+  const catalog = await loadBookingCatalog(db, salonId, { normalPrices: true })
   const serviceBySlug = new Map([...catalog.services.values()].map((s) => [s.slug, s]))
   const addonRows = await db
     .select({ id: t.serviceAddons.id, slug: t.serviceAddons.slug })
@@ -220,7 +226,8 @@ export async function seedDemo(
   let refCounter = 1
   const nextRef = () => `SV-D${String(refCounter++).padStart(5, '0')}`
   const priceChangeAt = ubToUtc(addDays(today, -PRICE_CHANGE_DAYS_AGO), 10 * 60 + 12)
-  const policy = depositPolicy(config.settings)
+  // The sample history was paid at normal prices, whatever a visitor pays to try the site today.
+  const policy = depositPolicy({ ...config.settings, ...HISTORY_DEPOSIT })
 
   const staffDay = (staffId: string, date: DateKey): StaffDay => {
     const weekday = weekdayOf(date)
@@ -920,7 +927,7 @@ export async function seedDemo(
       .values({
         salonId,
         channel: chat.channel,
-        visitorHash: sha256Hex(`demo-chat-${i}`),
+        visitorHash: sampleChatHash(i),
         messageCount: chat.messages.length,
         handedOff: i === 2,
         isDemo: true,

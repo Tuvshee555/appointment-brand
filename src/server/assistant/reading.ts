@@ -20,6 +20,8 @@ export interface Reading {
   services: string[]
   /** A generic word without a specific service ("маникюр"). */
   generic?: GenericTerm & { key: string }
+  /** A second kind asked for beside a named service ("гель будалт болон педикюр хамт"). */
+  also?: { id: string; label: string }
   /** A specialist named (null = "any specialist"). */
   staffId?: string | null
   staffNamed: string[]
@@ -58,6 +60,13 @@ export function readMessage(
     genericMatch && !services.length && !outsideTerm
       ? { key: genericMatch.id, ...snap.generics.get(genericMatch.id)! }
       : undefined
+  const second = genericMatch && services.length && !outsideTerm ? snap.generics.get(genericMatch.id) : undefined
+  const together = /(?:^|\s)(?:болон|хамт|бас|мөн|ба|хоёр|хоёул|and|bolon|hamt|bas)(?=\s|$)/iu.test(text)
+  const alsoId = second?.canonical ?? second?.candidates[0]
+  const also =
+    second && together && alsoId && !second.candidates.some((id) => services.includes(id))
+      ? { id: alsoId, label: second.label }
+      : undefined
   const staffNamed = matches.filter((m) => m.kind === 'staff').map((m) => m.id)
   const outside = matches.find((m) => m.kind === 'outside')?.id
   const anyStaff = matches.some((m) => m.kind === 'any_staff')
@@ -80,6 +89,7 @@ export function readMessage(
     det,
     services,
     generic,
+    also,
     staffId: staffNamed[0] ?? (anyStaff ? null : undefined),
     staffNamed,
     outside,
