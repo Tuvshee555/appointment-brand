@@ -6,7 +6,8 @@ availability, bookings, deposits, the admin dashboard and the assistant all run 
 database through a real booking engine.
 
 - **Live:** https://appointment-brand.vercel.app/portfolio/appointments
-- **Admin demo:** `/portfolio/appointments/admin/login` → «Админ самбар үзэх» (read-only, see below)
+- **Admin:** `/portfolio/appointments/admin/demo` opens it with one press (see below)
+- **Chatbot:** `/portfolio/appointments?chat=1`
 - **Base path:** the app lives under `/portfolio/appointments` so the Ursgal site can serve it as a
   zone of its own domain (see [docs/deployment.md](docs/deployment.md#serving-it-from-the-ursgal-site)).
 
@@ -20,12 +21,20 @@ All salon names, staff, customers, phone numbers and bookings are fictional samp
 | Double-booking protection                                                                         | Real: per-day advisory lock, re-validation in the transaction, Postgres exclusion constraint                                                                                                                                                                                                                                                                                            |
 | Booking, cancel, reschedule, staff confirm/reject/complete/no-show, history                       | Real                                                                                                                                                                                                                                                                                                                                                                                    |
 | Admin dashboard, calendar, catalogue, staff, customers, payments, reports, settings               | Real data. Demo visitors' changes are validated by the server and then rolled back                                                                                                                                                                                                                                                                                                      |
-| Deposits (QPay)                                                                                   | **Simulation** in the public demo, clearly labelled; no money moves. A QPay Merchant v2 adapter is implemented; the supplied credentials were verified with an auth-token request only                                                                                                                                                                                                  |
+| Deposits (QPay) | Every booking pays a 100₮ test deposit. The server asks Ursgal's one payment door for a real QPay invoice; while the door is closed the marked sample payment («Жишээ төлбөр, мөнгө шилжихгүй») is used. This project holds no QPay keys |
 | AI assistant                                                                                      | Real: reads Mongolian (Cyrillic and Latin letters) and English, checks live availability, books, cancels and moves bookings after the customer confirms, hands over to staff. Rules answer without a model; with `OPENAI_API_KEY` (default `gpt-4.1-mini`) or `ANTHROPIC_API_KEY` a model reads unclear messages and writes open answers behind a fact check. No key is set in the demo |
 | Notifications                                                                                     | Logged in the database only (demo). Telegram delivery to staff is implemented for non-demo salons                                                                                                                                                                                                                                                                                       |
 | Facebook Messenger                                                                                | Webhook prepared and signature-checked, **inactive** until a Meta app is configured                                                                                                                                                                                                                                                                                                     |
 | SMS                                                                                               | Not integrated                                                                                                                                                                                                                                                                                                                                                                          |
 | Image uploads                                                                                     | Cloudinary uploads work for the owner account; disabled for demo visitors                                                                                                                                                                                                                                                                                                               |
+
+## Test prices and visitors
+
+Services cost 100–500₮ (add-ons 50–100₮); the realistic price stays crossed out (`normal_price`). `src/server/seed/test-prices.ts`
+sets them once per sample salon, on deploy or with `npm run db:test-prices`; the sample history keeps normal prices. The booking
+form is filled in with a test person whose phone number everybody shares, so each visitor has a customer record of their own
+(`customers.demo_visitor_hash`) and the open admin shows only the invented data plus that visitor's bookings and chat
+(`src/server/queries/visible.ts`). A real salon has no normal prices, so none of the test wording appears.
 
 ## Stack
 

@@ -37,9 +37,11 @@ specialist), only when `DEMO_MODE=true` and only for a salon flagged as a demo.
 - The exception is bookings the visitor created themselves on the public site (matched by
   a hashed visitor cookie): those they can really confirm, move or cancel, so the full
   flow can be tried.
+- Visitors never see what another visitor typed: bookings, customers, payments, notifications and chats made by others are
+  filtered out of every admin query of a demo session (`server/queries/visible.ts`); the slots they took stay taken.
 - Demo visitors never see real contact data: phone numbers are masked (`99****33`) and
   emails hidden. They cannot reset the data or upload images.
-- Limits: 12 demo sign-ins per hour per IP and 60 demo changes per hour per visitor.
+- Limits: 60 demo sign-ins per hour per IP and 60 demo changes per hour per visitor.
 - The sample data is replaced every night.
 
 ## Customers

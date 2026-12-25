@@ -1,0 +1,1 @@
+DROP INDEX "salon"."customers_salon_phone";

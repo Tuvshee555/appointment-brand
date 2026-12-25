@@ -521,7 +521,6 @@ export const customers = salonSchema
       updatedAt: updatedAt(),
     },
     (t) => [
-      uniqueIndex('customers_salon_phone').on(t.salonId, t.phone),
       uniqueIndex('customers_phone').on(t.salonId, t.phone).where(sql`${t.demoVisitorHash} is null`),
       uniqueIndex('customers_visitor_phone')
         .on(t.salonId, t.phone, t.demoVisitorHash)
