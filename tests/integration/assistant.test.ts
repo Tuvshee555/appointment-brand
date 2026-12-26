@@ -455,10 +455,19 @@ describe('the answer door', () => {
     vi.unstubAllGlobals()
   })
 
+  it('takes a long wish with no service chosen and keeps the choice under the answer', async () => {
+    const fetcher = stub()
+    const r = await say(visitor('door-wish'), 'naiz ohindoo 150 myangad beleg avmaar bn yu avah ve')
+    expect(r.text).toContain('Дверийн хариу.')
+    expect(r.parts.length).toBeGreaterThan(1)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    vi.unstubAllGlobals()
+  })
+
   it('stays out of a booking being filled in', async () => {
     const fetcher = stub()
     const ch = visitor('door-booking')
-    await say(ch, 'Цаг захиалмаар байна')
+    await say(ch, 'Маникюр захиалмаар байна')
     await say(ch, 'нохойгоо дагуулж очиж болох уу гэж асуух гэсэн юм аа')
     expect(fetcher).not.toHaveBeenCalled()
     vi.unstubAllGlobals()

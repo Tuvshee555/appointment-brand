@@ -2233,7 +2233,11 @@ class Turn {
     const { door, models, history } = this.input
     // Never in the middle of a booking or a change, with a number or a code, or after a hand-over.
     if (!door || this.doorAsked || models?.write || !this.snap.salon.isDemo) return false
-    if (s.awaiting || s.draft || s.change || s.manage || s.handedOff || this.handoff) return false
+    if (s.draft || s.change || s.manage || s.handedOff || this.handoff) return false
+    // Only a booking with a recognised service is busy: a long wish with nothing chosen
+    // («найз охиндоо юу авах вэ») is a question, and the service choice stays under the answer.
+    // («service_choice» is a choice among services the message did match: recognised, so busy.)
+    if (s.awaiting && !(s.awaiting === 'service' && !s.booking?.serviceIds.length && needsThought(text))) return false
     if (/\d{6,}|\b[A-Z]{2,}-?[A-Z0-9]{4,}\b/.test(text)) return false
     this.doorAsked = true
     const answer = await door(
@@ -2241,7 +2245,8 @@ class Turn {
       history.map((h) => ({ who: h.role === 'user' ? ('c' as const) : ('b' as const), text: h.text })),
     )
     if (!answer) return false
-    const buttons = this.parts.filter((p) => p.type === 'quick_replies')
+    // While a service is being chosen its buttons are the way to book: keep them.
+    const buttons = this.parts.filter((p) => (s.awaiting ? p.type !== 'text' : p.type === 'quick_replies'))
     this.parts = [{ type: 'text', text: answer }]
     if (buttons.length) this.parts.push(...buttons)
     else this.quick(this.menu().slice(0, 2))
@@ -2254,7 +2259,8 @@ class Turn {
   async thinkHarder() {
     const { text, action } = this.input
     if (action || !text || this.usedModel || !needsThought(text)) return
-    if (['book', 'human', 'privacy', 'payment_claim', 'identity', 'greeting'].includes(this.intent)) return
+    if (['human', 'privacy', 'payment_claim', 'identity', 'greeting'].includes(this.intent)) return
+    if (this.intent === 'book' && (this.state.booking?.serviceIds.length || this.state.awaiting === 'service_choice')) return
     await this.askOutside(text)
   }
 
