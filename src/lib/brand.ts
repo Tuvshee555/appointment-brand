@@ -44,7 +44,7 @@ export const PORTFOLIO = {
    *  agency's own domain: an old NEXT_PUBLIC_PORTFOLIO_URL pointed at a retired page. */
   portfolioUrl: 'https://www.ursgaldigital.com/demo',
   /** «Ийм сайт хийлгэх»: where a salon owner orders a site like this one. */
-  orderUrl: 'https://www.ursgaldigital.com/avah',
+  orderUrl: 'https://www.ursgaldigital.com/une#busad',
   /** The demo salon's own Facebook Page (labelled as a demo there too). */
   facebookPage: 'https://www.facebook.com/suvd.nail.atelier',
   note: 'Ursgal Digital-ын хийсэн жишээ сайт. Салон, ажилтан, үйлчлүүлэгч, захиалга бүгд зохиомол.',
