@@ -85,7 +85,7 @@ export function TestChat() {
                 <ChatPartView key={i} part={p} onAction={onAction} onQuick={onQuick} busy={busy} />
               ))}
             </div>
-            {m.debug ? <p className="mt-1 text-[0.68rem] text-ink-3">{m.debug}</p> : null}
+            {m.debug ? <p className="mt-1 text-[0.8125rem] text-ink-3">{m.debug}</p> : null}
           </div>
         ))}
         {busy ? (

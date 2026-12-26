@@ -10,6 +10,7 @@ import { dateKeyOf } from '@/lib/datetime'
 import * as t from '@/server/db/schema'
 import { ServiceError, type ServiceContext } from '@/server/context'
 import { deliverNotification, queueStaffAlert } from '@/server/notifications'
+import { askDoor } from './door'
 import { createModelCaller, resolveModel, type ModelCaller } from './engine/model'
 import { createModelPorts } from './models'
 import { createSalonPort } from './salon/adapter'
@@ -397,6 +398,7 @@ export async function handleChat(
           port,
           now: ctx.now,
           models,
+          door: askDoor,
           settings: {
             englishReplies: settings.englishReplies,
             greeting: settings.greeting,

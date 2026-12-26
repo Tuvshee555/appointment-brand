@@ -55,7 +55,7 @@ export function DemoTag({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-xs bg-blush-100 px-1.5 py-0.5 text-[0.68rem] font-semibold tracking-wide text-blush-700 uppercase',
+        'inline-flex items-center rounded-xs bg-blush-100 px-1.5 py-0.5 text-[0.8125rem] font-semibold tracking-wide text-blush-700 uppercase',
         className,
       )}
     >

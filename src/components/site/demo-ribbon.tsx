@@ -9,7 +9,7 @@ const item =
 export function DemoRibbon() {
   return (
     <div className="no-print bg-cocoa-900 text-ivory">
-      <div className="container-page flex h-11 items-center justify-between gap-x-2 text-[12px] tracking-[-0.01em] min-[380px]:text-[13px] sm:justify-center sm:gap-x-8 sm:text-[15px]">
+      <div className="container-page flex h-11 items-center justify-between gap-x-2 text-[0.8125rem] tracking-[-0.01em] min-[380px]:text-[13px] sm:justify-center sm:gap-x-8 sm:text-[15px]">
         <span className="whitespace-nowrap text-cocoa-200">Жишээ сайт</span>
         <a href={adminDemoHref()} className={item}>
           Админыг үзэх

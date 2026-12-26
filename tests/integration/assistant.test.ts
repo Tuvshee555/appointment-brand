@@ -436,6 +436,35 @@ describe('admin test chat and stored data', () => {
   })
 })
 
+describe('the answer door', () => {
+  const stub = () => {
+    const fetcher = vi.fn(async () => Response.json({ text: 'Дверийн хариу.', items: [] }))
+    vi.stubGlobal('fetch', fetcher)
+    vi.stubEnv('SAMPLE_ANSWER_URL', 'http://door.test/answer')
+    return fetcher
+  }
+
+  it('answers what the rules do not know, keeps a booking button and books nothing', async () => {
+    const fetcher = stub()
+    const before = await env.db.$count(t.appointments)
+    const r = await say(visitor('door'), 'нохойгоо дагуулж очиж болох уу')
+    expect(r.text).toContain('Дверийн хариу.')
+    expect(r.parts.some((p) => p.type === 'quick_replies')).toBe(true)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(await env.db.$count(t.appointments)).toBe(before)
+    vi.unstubAllGlobals()
+  })
+
+  it('stays out of a booking being filled in', async () => {
+    const fetcher = stub()
+    const ch = visitor('door-booking')
+    await say(ch, 'Цаг захиалмаар байна')
+    await say(ch, 'нохойгоо дагуулж очиж болох уу гэж асуух гэсэн юм аа')
+    expect(fetcher).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+})
+
 async function anyAdmin() {
   const [row] = await env.db
     .select({ id: t.adminUsers.id })

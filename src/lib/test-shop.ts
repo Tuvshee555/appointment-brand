@@ -24,6 +24,10 @@ export const TEST_PHONE = TEST_PERSON.phone.replace(/\D/g, '')
 /** What every booking pays now, so each visitor sees the payment step. */
 export const TEST_DEPOSIT = 100
 
+/** The range a visitor may try a price change in (lib/own-prices.ts). */
+export const OWN_PRICE_MIN = 50
+export const OWN_PRICE_MAX = 500
+
 const SERVICE_BANDS: readonly [below: number, price: number][] = [
   [50_000, 100],
   [80_000, 200],

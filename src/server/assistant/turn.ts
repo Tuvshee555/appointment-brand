@@ -16,6 +16,7 @@ import { STATUS_EXPLANATIONS, STATUS_LABELS, type AppointmentStatus } from '@/li
 import { addDays, dateKeyOf, type DateKey } from '@/lib/datetime'
 import { formatMoney } from '@/lib/money'
 import { ServiceError } from '@/server/context'
+import { needsThought, type AskDoor } from './door'
 import { everydayQuestion, type Everyday } from './engine/everyday'
 import { matchKnowledge } from './engine/knowledge'
 import { probeOf } from './engine/text'
@@ -158,6 +159,8 @@ export interface TurnInput {
   port: SalonPort
   now: Date
   models?: ModelPorts
+  /** The sample salon's smart answer (./door.ts). The salon's own model, when on, comes first. */
+  door?: AskDoor
   settings: { englishReplies: boolean; greeting: string | null; handoverMessage: string | null }
 }
 
@@ -215,6 +218,7 @@ export async function runTurn(input: TurnInput): Promise<TurnOutput> {
   const snap = await input.port.snapshot()
   const turn = new Turn(input, snap, state)
   await turn.run()
+  await turn.thinkHarder()
   return turn.output()
 }
 
@@ -1959,7 +1963,9 @@ class Turn {
   async everyday(topic: Everyday, r: Reading): Promise<boolean> {
     const salon = this.snap.salon
     const call = phone(salon.phone)
-    const book: QuickReply[] = [{ label: this.t('Цаг захиалах', 'Book'), message: this.t('Цаг захиалъя', 'Book an appointment') }]
+    const book: QuickReply[] = [
+      { label: this.t('Цаг захиалах', 'Book'), message: this.t('Цаг захиалъя', 'Book an appointment') },
+    ]
     const lines: string[] = []
     switch (topic) {
       case 'peeled':
@@ -1982,7 +1988,10 @@ class Turn {
       case 'discount': {
         const prices = this.snap.services.map((x) => x.price)
         lines.push(
-          this.t('Одоогоор хямдрал алга, үнийг чатаар буулгах боломжгүй.', 'There is no discount now, and I can’t lower prices in the chat.'),
+          this.t(
+            'Одоогоор хямдрал алга, үнийг чатаар буулгах боломжгүй.',
+            'There is no discount now, and I can’t lower prices in the chat.',
+          ),
           this.t(
             `Үйлчилгээ ${formatMoney(Math.min(...prices))}–${formatMoney(Math.max(...prices))}.${salon.isDemo ? ' Энэ нь туршилтын үнэ.' : ''}`,
             `Services cost ${formatMoney(Math.min(...prices))} to ${formatMoney(Math.max(...prices))}.`,
@@ -2001,14 +2010,20 @@ class Turn {
       case 'receipt':
         lines.push(
           salon.isDemo
-            ? this.t('Энэ бол жишээ салон тул и-баримт гаргахгүй.', 'This is a sample salon, so it does not issue VAT receipts.')
+            ? this.t(
+                'Энэ бол жишээ салон тул и-баримт гаргахгүй.',
+                'This is a sample salon, so it does not issue VAT receipts.',
+              )
             : this.t(`И-баримтын талаар ${call} руу залгаж тодруулна уу.`, `Please call ${call} about VAT receipts.`),
         )
         break
       case 'job':
         lines.push(
           salon.isDemo
-            ? this.t('Одоогоор ажилтан авахгүй байгаа. Энэ бол жишээ салон.', 'We are not hiring: this is a sample salon.')
+            ? this.t(
+                'Одоогоор ажилтан авахгүй байгаа. Энэ бол жишээ салон.',
+                'We are not hiring: this is a sample salon.',
+              )
             : this.t(`Ажлын байрны талаар ${call} руу залгана уу.`, `Please call ${call} about jobs.`),
         )
         break
@@ -2060,7 +2075,12 @@ class Turn {
         )
         break
       case 'by_phone':
-        lines.push(this.t(`Болно, ${call} руу залгаарай. Энд чатаар ч шууд захиалж болно.`, `Yes, call ${call}. You can also book right here.`))
+        lines.push(
+          this.t(
+            `Болно, ${call} руу залгаарай. Энд чатаар ч шууд захиалж болно.`,
+            `Yes, call ${call}. You can also book right here.`,
+          ),
+        )
         break
       case 'combo_price': {
         const kinds = this.snap.categories.filter((c) => /маникюр|педикюр/iu.test(c.name) && c.serviceIds.length)
@@ -2070,7 +2090,10 @@ class Turn {
         if (kinds.length < 2) return false
         lines.push(
           ...kinds.map((c, i) => `${c.name} — ${formatMoney(from[i])}${this.t('-өөс', ' and up')}`),
-          this.t(`Хамт хийлгэвэл ${formatMoney(from.reduce((x, y) => x + y, 0))}-өөс.`, `Together from ${formatMoney(from.reduce((x, y) => x + y, 0))}.`),
+          this.t(
+            `Хамт хийлгэвэл ${formatMoney(from.reduce((x, y) => x + y, 0))}-өөс.`,
+            `Together from ${formatMoney(from.reduce((x, y) => x + y, 0))}.`,
+          ),
         )
         break
       }
@@ -2189,11 +2212,50 @@ class Turn {
         return
       }
     }
+    if (await this.askOutside(text)) {
+      s.unknownStreak = 0
+      return
+    }
     s.unknownStreak = (s.unknownStreak ?? 0) + 1
     this.intent = 'unknown'
     this.event('unsupported', 'warning', { detail: { words: text.trim().split(/\s+/).length } })
     if (s.unknownStreak >= 2) return this.handOver('unanswered')
     this.fallbackText()
+  }
+
+  // ---- the smart answer -------------------------------------------------------------------
+
+  private doorAsked = false
+
+  /** Replaces the words of the reply with the door's answer; buttons stay. False: keep ours. */
+  async askOutside(text: string): Promise<boolean> {
+    const s = this.state
+    const { door, models, history } = this.input
+    // Never in the middle of a booking or a change, with a number or a code, or after a hand-over.
+    if (!door || this.doorAsked || models?.write || !this.snap.salon.isDemo) return false
+    if (s.awaiting || s.draft || s.change || s.manage || s.handedOff || this.handoff) return false
+    if (/\d{6,}|\b[A-Z]{2,}-?[A-Z0-9]{4,}\b/.test(text)) return false
+    this.doorAsked = true
+    const answer = await door(
+      text,
+      history.map((h) => ({ who: h.role === 'user' ? ('c' as const) : ('b' as const), text: h.text })),
+    )
+    if (!answer) return false
+    const buttons = this.parts.filter((p) => p.type === 'quick_replies')
+    this.parts = [{ type: 'text', text: answer }]
+    if (buttons.length) this.parts.push(...buttons)
+    else this.quick(this.menu().slice(0, 2))
+    this.usedModel = true
+    this.intent = 'ai_answer'
+    return true
+  }
+
+  /** A harder message the rules matched may be only half read: let the door answer it. */
+  async thinkHarder() {
+    const { text, action } = this.input
+    if (action || !text || this.usedModel || !needsThought(text)) return
+    if (['book', 'human', 'privacy', 'payment_claim', 'identity', 'greeting'].includes(this.intent)) return
+    await this.askOutside(text)
   }
 
   fallbackText() {

@@ -28,7 +28,7 @@ export default async function ServiceEditPage({ params }: { params: Promise<{ id
         title={service ? service.name : 'Шинэ үйлчилгээ'}
         description="Хадгалахад сервер мастерын ур чадвар, үнэ, хугацааг шалгана."
       />
-      <ServiceForm catalog={catalog} service={service} />
+      <ServiceForm catalog={catalog} service={service} demo={session.isDemo} />
     </>
   )
 }

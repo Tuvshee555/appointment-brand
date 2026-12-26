@@ -171,7 +171,7 @@ export default async function AppointmentsPage({
                       <div className="flex items-center gap-1.5">{r.customerName}</div>
                       <div className="tabular text-xs text-ink-3">{formatPhone(r.customerPhone)}</div>
                       {r.demoVisitorHash && r.demoVisitorHash === session.demoVisitorHash ? (
-                        <span className="mt-1 inline-block rounded-xs bg-sage-50 px-1.5 py-0.5 text-[0.68rem] text-sage-700">
+                        <span className="mt-1 inline-block rounded-xs bg-sage-50 px-1.5 py-0.5 text-[0.8125rem] text-sage-700">
                           таны захиалга
                         </span>
                       ) : null}

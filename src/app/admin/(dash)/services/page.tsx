@@ -7,6 +7,8 @@ import { Card, PageHeader, TableWrap, td, th } from '@/components/admin/ui'
 import { buttonClass } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Money } from '@/components/ui/money'
+import { OwnMoney } from '@/components/ui/own-money'
+import { OWN_PRICE_MAX, OWN_PRICE_MIN } from '@/lib/test-shop'
 import { Photo } from '@/components/ui/photo'
 import { formatDuration } from '@/lib/datetime'
 import { cn } from '@/lib/cn'
@@ -35,6 +37,12 @@ export default async function ServicesAdminPage() {
           ) : null
         }
       />
+      {session.isDemo ? (
+        <p className="mb-6 rounded-xs bg-blush-50 px-4 py-3 text-base text-blush-700">
+          Үнээ өөрчлөөд үзээрэй ({OWN_PRICE_MIN}-{OWN_PRICE_MAX}₮). Шинэ үнэ таны дэлгэц дээр, сайтын үнийн жагсаалтад
+          харагдана. Бусад хүнд хуучнаараа.
+        </p>
+      ) : null}
       <div className="space-y-8">
         {catalog.categories.map((c) => {
           const rows = catalog.services.filter((s) => s.categoryId === c.id)
@@ -56,7 +64,7 @@ export default async function ServicesAdminPage() {
                         <span className="flex items-start justify-between gap-2">
                           <span className="font-medium text-ink">{s.name}</span>
                           <span className="shrink-0 text-sm">
-                            <Money amount={s.price} normal={s.normalPrice} from={s.priceType === 'from'} />
+                            <OwnMoney id={s.id} amount={s.price} normal={s.normalPrice} from={s.priceType === 'from'} />
                           </span>
                         </span>
                         <span className="mt-0.5 block text-xs text-ink-3">
@@ -120,7 +128,7 @@ export default async function ServicesAdminPage() {
                           ) : null}
                         </td>
                         <td className={cn(td, 'text-right')}>
-                          <Money amount={s.price} normal={s.normalPrice} from={s.priceType === 'from'} />
+                          <OwnMoney id={s.id} amount={s.price} normal={s.normalPrice} from={s.priceType === 'from'} />
                         </td>
                         <td className={cn(td, 'max-w-52 text-xs text-ink-2')}>
                           {s.staffIds.map((id) => staffName.get(id)).join(', ') || (
@@ -167,7 +175,7 @@ export default async function ServicesAdminPage() {
           {canEdit ? (
             <>
               {catalog.addons.map((a) => (
-                <AddonRow key={a.id} addon={a} />
+                <AddonRow key={a.id} addon={a} demo={session.isDemo} />
               ))}
               <AddonRow addon={null} />
             </>

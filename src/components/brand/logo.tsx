@@ -38,7 +38,7 @@ export function Logo({
         {!compact && (
           <span
             className={cn(
-              'mt-1 text-[0.6rem] font-medium tracking-[0.16em] whitespace-nowrap uppercase max-sm:hidden',
+              'mt-1 text-[0.8125rem] font-medium tracking-[0.16em] whitespace-nowrap uppercase max-sm:hidden',
               tone === 'dark' ? 'text-cocoa-500' : 'text-blush-200',
             )}
           >

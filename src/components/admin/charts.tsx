@@ -23,7 +23,7 @@ export function RevenueBars({ data, height = 140 }: { data: { day: string; total
           </div>
         ))}
       </div>
-      <div className="mt-2 flex gap-1 text-[0.62rem] text-ink-3 sm:gap-1.5" aria-hidden>
+      <div className="mt-2 flex gap-1 text-[0.8125rem] text-ink-3 sm:gap-1.5" aria-hidden>
         {data.map((d, i) => (
           <span key={d.day} className="tabular min-w-0 flex-1 text-center whitespace-nowrap">
             {i % labelEvery === 0 ? formatShortDate(d.day) : ''}

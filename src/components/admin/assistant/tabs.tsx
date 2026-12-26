@@ -34,7 +34,7 @@ export function AssistantTabs({ current, problems = 0 }: { current: AssistantTab
             >
               {tab.label}
               {tab.key === 'problems' && problems > 0 ? (
-                <span className="tabular rounded-full bg-rose-100 px-1.5 text-[0.7rem] text-rose-700">{problems}</span>
+                <span className="tabular rounded-full bg-rose-100 px-1.5 text-[0.8125rem] text-rose-700">{problems}</span>
               ) : null}
             </Link>
           </li>

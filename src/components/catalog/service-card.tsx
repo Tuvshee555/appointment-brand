@@ -1,6 +1,6 @@
 import { Clock } from 'lucide-react'
 import Link from 'next/link'
-import { Money } from '@/components/ui/money'
+import { OwnMoney } from '@/components/ui/own-money'
 import { Photo } from '@/components/ui/photo'
 import { formatDuration } from '@/lib/datetime'
 import type { PublicService } from '@/server/queries/public'
@@ -34,7 +34,7 @@ export function ServiceCard({ service, priority = false }: { service: PublicServ
             <Clock className="size-4" aria-hidden />
             {formatDuration(service.durationMinutes)}
           </span>
-          <Money amount={service.price} normal={service.normalPrice} from={service.priceType === 'from'} className="font-medium text-cocoa-900" />
+          <OwnMoney id={service.id} amount={service.price} normal={service.normalPrice} from={service.priceType === 'from'} className="font-medium text-cocoa-900" />
         </div>
       </div>
     </article>

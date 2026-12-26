@@ -180,7 +180,7 @@ export default async function ConversationsPage({
                               .join('\n')}
                           </p>
                         )}
-                        <p className={cn('mt-1 text-[0.68rem]', m.role === 'user' ? 'text-ivory/70' : 'text-ink-3')}>
+                        <p className={cn('mt-1 text-[0.8125rem]', m.role === 'user' ? 'text-ivory/70' : 'text-ink-3')}>
                           {m.role === 'staff'
                             ? 'ажилтан · '
                             : m.role === 'assistant'

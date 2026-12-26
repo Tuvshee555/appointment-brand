@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field'
 import { Photo } from '@/components/ui/photo'
 import { formatMoney } from '@/lib/money'
+import { saveOwnPrice, useOwnPrice } from '@/lib/own-prices'
+import { OWN_PRICE_MAX, OWN_PRICE_MIN } from '@/lib/test-shop'
 import {
   saveAddonAction,
   saveCategoryAction,
@@ -21,6 +23,14 @@ type Service = CatalogAdmin['services'][number]
 
 const num = (v: string) => Number(v.replace(/[\s,₮]/g, '')) || 0
 
+/** The sample salon: after the server has checked the change, keep the price for this visitor. */
+function triedPrice(res: { ok: boolean; simulated?: boolean }, id: string | undefined, price: number): Feedback {
+  if (!res.ok || !res.simulated || !id) return null
+  return saveOwnPrice(id, price)
+    ? { kind: 'ok', text: `Үнэ ${formatMoney(price)} боллоо. Зөвхөн танд харагдана, сайтын үнийн жагсаалтаас үзээрэй.` }
+    : { kind: 'simulated', text: `Жишээ дээр ${OWN_PRICE_MIN}-${OWN_PRICE_MAX}₮ хооронд туршина уу.` }
+}
+
 /** Resizes an image in the browser (max 1600px, WebP) before upload. */
 async function resizeToDataUrl(file: File, max = 1600): Promise<string> {
   const bitmap = await createImageBitmap(file)
@@ -32,7 +42,15 @@ async function resizeToDataUrl(file: File, max = 1600): Promise<string> {
   return canvas.toDataURL('image/webp', 0.85)
 }
 
-export function ServiceForm({ catalog, service }: { catalog: CatalogAdmin; service: Service | null }) {
+export function ServiceForm({
+  catalog,
+  service,
+  demo = false,
+}: {
+  catalog: CatalogAdmin
+  service: Service | null
+  demo?: boolean
+}) {
   const router = useRouter()
   const [v, setV] = useState({
     name: service?.name ?? '',
@@ -53,6 +71,9 @@ export function ServiceForm({ catalog, service }: { catalog: CatalogAdmin; servi
   })
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [pending, start] = useTransition()
+  const own = useOwnPrice(service?.id ?? '')
+  const [priceTyped, setPriceTyped] = useState(false)
+  const price = demo && !priceTyped && own !== undefined ? String(own) : v.price
   const [imgFeedback, setImgFeedback] = useState<Feedback>(null)
   const toggle = (key: 'addonIds' | 'skillIds' | 'staffIds', value: string) =>
     setV((s) => ({ ...s, [key]: s[key].includes(value) ? s[key].filter((x) => x !== value) : [...s[key], value] }))
@@ -73,7 +94,7 @@ export function ServiceForm({ catalog, service }: { catalog: CatalogAdmin; servi
             shortDescription: v.shortDescription,
             description: v.description,
             durationMinutes: num(v.durationMinutes),
-            price: num(v.price),
+            price: num(price),
             priceType: v.priceType,
             bufferMinutes: v.bufferMinutes === '' ? null : num(v.bufferMinutes),
             isActive: v.isActive,
@@ -83,7 +104,10 @@ export function ServiceForm({ catalog, service }: { catalog: CatalogAdmin; servi
             skillIds: v.skillIds,
             staffIds: v.staffIds,
           })
-          setFeedback(feedbackFrom(res, 'Хадгалагдлаа. Вэбсайт, захиалга, чатбот шинэ мэдээллийг шууд ашиглана.'))
+          setFeedback(
+            (demo ? triedPrice(res, service?.id, num(price)) : null) ??
+              feedbackFrom(res, 'Хадгалагдлаа. Вэбсайт, захиалга, чатбот шинэ мэдээллийг шууд ашиглана.'),
+          )
           if (res.ok && !res.simulated && !service) router.push(`/admin/services/${res.data.id}`)
         })
       }}
@@ -117,12 +141,15 @@ export function ServiceForm({ catalog, service }: { catalog: CatalogAdmin; servi
                   onChange={(e) => setV({ ...v, durationMinutes: e.target.value })}
                 />
               </Field>
-              <Field label="Үнэ (₮)" htmlFor="sv-price" hint={num(v.price) ? formatMoney(num(v.price)) : undefined}>
+              <Field label="Үнэ (₮)" htmlFor="sv-price" hint={num(price) ? formatMoney(num(price)) : undefined}>
                 <Input
                   id="sv-price"
                   inputMode="numeric"
-                  value={v.price}
-                  onChange={(e) => setV({ ...v, price: e.target.value })}
+                  value={price}
+                  onChange={(e) => {
+                    setPriceTyped(true)
+                    setV({ ...v, price: e.target.value })
+                  }}
                 />
               </Field>
               <Field label="Үнийн төрөл" htmlFor="sv-ptype">
@@ -277,7 +304,9 @@ export function ServiceForm({ catalog, service }: { catalog: CatalogAdmin; servi
   )
 }
 
-export function AddonRow({ addon }: { addon: CatalogAdmin['addons'][number] | null }) {
+export function AddonRow({ addon, demo = false }: { addon: CatalogAdmin['addons'][number] | null; demo?: boolean }) {
+  const own = useOwnPrice(addon?.id ?? '')
+  const [priceTyped, setPriceTyped] = useState(false)
   const [v, setV] = useState({
     name: addon?.name ?? '',
     price: String(addon?.price ?? ''),
@@ -287,27 +316,24 @@ export function AddonRow({ addon }: { addon: CatalogAdmin['addons'][number] | nu
   })
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [pending, start] = useTransition()
+  const price = demo && !priceTyped && own !== undefined ? String(own) : v.price
   return (
     <form
       className="space-y-2 border-b border-line py-3.5 last:border-0"
       onSubmit={(e) => {
         e.preventDefault()
-        start(async () =>
-          setFeedback(
-            feedbackFrom(
-              await saveAddonAction({
-                id: addon?.id ?? null,
-                name: v.name,
-                description: addon?.description ?? '',
-                price: num(v.price),
-                priceType: v.priceType,
-                durationMinutes: num(v.durationMinutes),
-                isActive: v.isActive,
-              }),
-              'Хадгалагдлаа.',
-            ),
-          ),
-        )
+        start(async () => {
+          const res = await saveAddonAction({
+            id: addon?.id ?? null,
+            name: v.name,
+            description: addon?.description ?? '',
+            price: num(price),
+            priceType: v.priceType,
+            durationMinutes: num(v.durationMinutes),
+            isActive: v.isActive,
+          })
+          setFeedback((demo ? triedPrice(res, addon?.id, num(price)) : null) ?? feedbackFrom(res, 'Хадгалагдлаа.'))
+        })
       }}
     >
       <div className="flex items-center gap-3">
@@ -328,8 +354,11 @@ export function AddonRow({ addon }: { addon: CatalogAdmin['addons'][number] | nu
               aria-label="Үнэ (₮)"
               inputMode="numeric"
               placeholder="Үнэ"
-              value={v.price}
-              onChange={(e) => setV({ ...v, price: e.target.value })}
+              value={price}
+              onChange={(e) => {
+                setPriceTyped(true)
+                setV({ ...v, price: e.target.value })
+              }}
             />
           </span>
           ₮

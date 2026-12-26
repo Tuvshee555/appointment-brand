@@ -48,7 +48,7 @@ export default async function StaffAdminPage() {
                 {WEEKDAYS_SHORT_MN.map((w, i) => (
                   <span
                     key={w}
-                    className={`flex-1 rounded-[3px] py-1 text-center text-[0.68rem] ${s.workDays.includes(i + 1) ? 'bg-cocoa-100 text-cocoa-800' : 'bg-sand text-ink-3/50'}`}
+                    className={`flex-1 rounded-[3px] py-1 text-center text-[0.8125rem] ${s.workDays.includes(i + 1) ? 'bg-cocoa-100 text-cocoa-800' : 'bg-sand text-ink-3/50'}`}
                   >
                     {w}
                   </span>

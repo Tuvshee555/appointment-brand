@@ -15,7 +15,7 @@ import { StaffCard } from '@/components/catalog/staff-card'
 import { hoursLines } from '@/components/site/footer'
 import { buttonClass, ButtonLink } from '@/components/ui/button'
 import { adminDemoHref } from '@/lib/admin-link'
-import { Money } from '@/components/ui/money'
+import { OwnMoney } from '@/components/ui/own-money'
 import { Photo } from '@/components/ui/photo'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { BRAND, PORTFOLIO } from '@/lib/brand'
@@ -140,7 +140,8 @@ export function PriceList({ catalog }: { catalog: PublicCatalog }) {
                       <span className="text-base text-ink group-hover:text-cocoa-700">{s.name}</span>
                       <span className="leader" aria-hidden />
                       <span className="shrink-0 text-xs text-ink-3">{formatDuration(s.durationMinutes)}</span>
-                      <Money
+                      <OwnMoney
+                        id={s.id}
                         amount={s.price}
                         normal={s.normalPrice}
                         from={s.priceType === 'from'}
@@ -164,7 +165,7 @@ export function PriceList({ catalog }: { catalog: PublicCatalog }) {
                 <span className="leader" aria-hidden />
                 <span className="shrink-0 text-xs text-ink-3">+{formatDuration(a.durationMinutes)}</span>
                 <span className="shrink-0 text-right font-medium text-cocoa-900">
-                  +<Money amount={a.price} normal={a.normalPrice} from={a.priceType === 'from'} />
+                  +<OwnMoney id={a.id} amount={a.price} normal={a.normalPrice} from={a.priceType === 'from'} />
                 </span>
               </li>
             ))}

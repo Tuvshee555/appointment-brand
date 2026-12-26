@@ -73,7 +73,7 @@ function NavList({
               <span className="flex-1">{item.label}</span>
               {'badge' in item && pending > 0 ? (
                 <span
-                  className="tabular rounded-full bg-blush-300 px-1.5 text-[0.7rem] font-semibold text-cocoa-900"
+                  className="tabular rounded-full bg-blush-300 px-1.5 text-[0.8125rem] font-semibold text-cocoa-900"
                   aria-label={`${pending} хүсэлт хүлээгдэж байна`}
                 >
                   {pending}
@@ -136,7 +136,7 @@ export function AdminSidebar({
           <Link href="/admin" aria-label={`${salonName} — самбар`}>
             <Logo tone="light" compact />
           </Link>
-          <p className="mt-2 text-[0.7rem] tracking-[0.18em] text-cocoa-300 uppercase">Удирдлагын самбар</p>
+          <p className="mt-2 text-[0.8125rem] tracking-[0.18em] text-cocoa-300 uppercase">Удирдлагын самбар</p>
         </div>
         <nav aria-label="Самбарын цэс" className="flex-1 overflow-y-auto px-3">
           <NavList permissions={permissions} pending={pending} />
