@@ -4,7 +4,6 @@ import {
   Gem,
   LayoutDashboard,
   Leaf,
-  MessageCircle,
   ShieldCheck,
   Sparkles,
   Timer,
@@ -360,10 +359,6 @@ export function Faq({ salon, catalog }: { salon: PublicSalon; catalog: PublicCat
       q: 'Ямар төлбөрийн хэрэгсэл авдаг вэ?',
       a: 'Карт, бэлэн мөнгө, QPay. Онлайн урьдчилгааг QPay-ээр төлнө.',
     },
-    {
-      q: 'Чатбот надад цаг захиалж өгч чадах уу?',
-      a: 'Чадна. Туслах үйлчилгээ, үнэ, сул цагийг салоны системээс шалгаж, захиалгын мэдээллээ хураангуйлан харуулна. Та «Баталгаажуулах» дарсны дараа л захиалга үүснэ.',
-    },
   ]
   return (
     <section aria-labelledby="faq-title" className="bg-sand/60 py-20 lg:py-28">
@@ -373,7 +368,15 @@ export function Faq({ salon, catalog }: { salon: PublicSalon; catalog: PublicCat
             id="faq-title"
             eyebrow="Түгээмэл асуулт"
             title="Асуулт, хариулт"
-            lead="Өөр асуулт байвал чатботоос асуугаарай."
+            lead={
+              <>
+                Өөр асуулт байвал{' '}
+                <a href={phoneHref(salon.phone)} className="whitespace-nowrap underline underline-offset-4">
+                  {formatPhone(salon.phone)}
+                </a>{' '}
+                дугаарт залгаж асуугаарай.
+              </>
+            }
           />
         </div>
         <div className="divide-y divide-line-strong/60 border-y border-line-strong/60">
@@ -486,9 +489,6 @@ export function Location({ salon }: { salon: PublicSalon }) {
               <a href={PORTFOLIO.facebookPage} target="_blank" rel="noopener" className="underline underline-offset-4 hover:text-ink">
                 suvd.nail.atelier
               </a>
-            </li>
-            <li className="flex items-center gap-1.5">
-              <MessageCircle className="size-4" aria-hidden /> Чатбот баруун доод буланд
             </li>
           </ul>
         </div>

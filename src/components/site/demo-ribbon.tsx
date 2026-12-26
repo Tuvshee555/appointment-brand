@@ -1,11 +1,10 @@
 import { adminDemoHref } from '@/lib/admin-link'
 import { PORTFOLIO } from '@/lib/brand'
-import { OpenChatButton } from './open-chat-button'
 
 const item =
   'inline-flex h-11 items-center whitespace-nowrap underline decoration-cocoa-300 underline-offset-4 hover:decoration-ivory'
 
-/** The one sample line on every page: what this is, its admin, its chatbot, and how to order a site like it. */
+/** The one sample line on every page: what this is, its admin, and how to order a site like it. */
 export function DemoRibbon() {
   return (
     <div className="no-print bg-cocoa-900 text-ivory">
@@ -14,7 +13,6 @@ export function DemoRibbon() {
         <a href={adminDemoHref()} className={item}>
           Админыг үзэх
         </a>
-        <OpenChatButton className={item}>Чатбот</OpenChatButton>
         <a href={PORTFOLIO.orderUrl} target="_blank" rel="noopener" className={`${item} font-medium`}>
           Ийм сайт хийлгэх
         </a>

@@ -1,5 +1,4 @@
 import { Suspense } from 'react'
-import { ChatWidget } from '@/components/assistant/chat-widget'
 import { DemoRibbon } from '@/components/site/demo-ribbon'
 import { Footer } from '@/components/site/footer'
 import { Header } from '@/components/site/header'
@@ -23,9 +22,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       {/* Reads the path to hide itself in the booking flow, so it streams on dynamic routes. */}
       <Suspense fallback={null}>
         <MobileBookBar />
-      </Suspense>
-      <Suspense fallback={null}>
-        <ChatWidget salonName={salon.name} />
       </Suspense>
     </div>
   )

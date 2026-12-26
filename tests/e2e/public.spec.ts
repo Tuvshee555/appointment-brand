@@ -74,11 +74,3 @@ test('a visitor books, pays the test deposit and finds the booking in the admin 
   await expect(page.getByText('Цуцлагдсан').first()).toBeVisible({ timeout: 30_000 })
   expect(errors).toEqual([])
 })
-
-test('the assistant answers prices from the catalogue', async ({ page }) => {
-  await page.goto('./?chat=1')
-  const chat = page.getByRole('region', { name: 'Сувд чатбот' })
-  await chat.getByLabel('Асуултаа бичих').fill('Гель будалт хэд вэ?')
-  await chat.getByRole('button', { name: 'Илгээх' }).click()
-  await expect(chat.getByText(/200₮/).first()).toBeVisible({ timeout: 60_000 })
-})
